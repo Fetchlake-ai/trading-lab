@@ -2,8 +2,9 @@
 (function (root) {
   'use strict';
   const cfg = {
-    // Where "Get a key" goes. When affiliate is true, the page says Fetchlake may earn a commission.
-    eodhdUrl: 'https://eodhd.com',
+    // Where the sign-up button goes. When affiliate is true, the page says Fetchlake may earn a commission.
+    eodhdUrl: 'https://eodhd.com/register',
+    eodhdPricingUrl: 'https://eodhd.com/pricing',
     affiliate: false,
   };
 

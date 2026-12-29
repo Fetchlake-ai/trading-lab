@@ -2,7 +2,7 @@
 
 Try out share-trading ideas on the ASX with virtual money. The Lab runs on your own computer and opens in your browser. It never places real orders.
 
-> **Research only, not financial advice.** All trading is simulated. Fetchlake doesn't recommend any shares, strategies or financial products. Past performance is not a reliable indicator of future performance.
+> **Research only, not financial advice.** All trading is simulated. Fetchlake doesn't recommend any shares, strategies or financial products, and nothing in the Lab is a recommendation to buy or sell. Past performance is not a reliable indicator of future performance.
 
 ## What works today
 
@@ -11,8 +11,8 @@ This is an early version.
 | Feature | Status |
 |---|---|
 | 4 example experiments, with charts, positions, trade logs and notes | Works |
-| Made-up demo prices, so you can look around without an account | Works |
-| Real ASX prices from your own EODHD key | Works |
+| Preview with made-up prices | Works |
+| Step-by-step EODHD APIs connection, then real ASX prices | Works |
 | Creating your own experiments | Not built yet |
 | Practice account (trading by hand with virtual money) | Not built yet |
 | Watchlists and trade history | Not built yet |
@@ -44,21 +44,19 @@ py -m venv .venv
 
 Then open http://localhost:7200. Press Ctrl+C in the terminal to stop it. If port 7200 is taken, set the `PORT` environment variable to another number.
 
-## Use real prices
+## Connect EODHD APIs
 
-The Lab comes with no real prices. To use them:
+You need your own [EODHD APIs](https://eodhd.com/register) account to use the Lab. Without one, you only see a preview with made-up prices. Open **Connect your data** in the Lab and follow the 4 steps.
 
-1. Sign up at [EODHD](https://eodhd.com) and check that your plan covers the ASX.
-2. Copy your API key from your EODHD dashboard.
-3. In the Lab, open **Connect your data**, paste the key and press **Test and connect**.
+EODHD APIs' free plan has 1 year of prices, which is enough to try the Lab. Backtesting will need their All World plan.
 
-The Lab makes one EODHD request per share, at most once a day. Your use of the prices is covered by your own agreement with EODHD.
+The Lab makes one EODHD APIs request per share, at most once a day. EODHD APIs' personal plans are for your own use, so don't share your key, or post prices or charts, without asking EODHD APIs first.
 
 ## Your data
 
-- Experiments, notes, prices and your EODHD key are saved only in your browser. Fetchlake can't see them.
+- Experiments, notes, prices and your EODHD APIs key are saved only in your browser. Fetchlake can't see them.
 - Clearing your browser's site data deletes them. There is no backup yet.
-- The Lab contacts EODHD (only if you connect a key), Google Fonts and jsDelivr (for the Dexie library).
+- The Lab contacts EODHD APIs (only if you connect a key), Google Fonts and jsDelivr (for the Dexie library).
 - There is no login, so the Lab only answers to your own computer. Don't put it on the internet.
 
 ## How trades are worked out
@@ -71,7 +69,7 @@ The Lab makes one EODHD request per share, at most once a day. Your use of the p
 ## For developers
 
 - `trading_lab/server.py`: serves the pages and passes price requests on
-- `trading_lab/prices.py`: EODHD
+- `trading_lab/prices.py`: EODHD APIs
 - `trading_lab/static/`: the pages, in plain JavaScript with no build step
 
 ```bash

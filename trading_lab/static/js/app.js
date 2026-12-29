@@ -33,8 +33,7 @@
     ctx.priceNote = notes.join(' ') || null;
   }
 
-  async function switchSource(source) {
-    await Store.setSetting(ctx.owner, 'provider', source);
+  async function connectionChanged() {
     await refreshPrices();
     renderChrome();
     $('#tape').innerHTML = await Views.tape(ctx);
@@ -54,6 +53,7 @@
       if (h.startsWith('exp-')) { html = await Views.experiment(ctx, h.slice(4)); key = 'experiments'; }
       else if (h === 'data') html = Views.data();
       else if (h === 'connect') html = await Views.connect(ctx);
+      else if (Views.LOCKED.has(h) && ctx.source === 'demo') html = Views.locked();
       else if (Views.PAGES[h]) html = Views.PAGES[h](ctx);
       else { html = await Views.experiments(ctx); key = 'experiments'; }
     } catch (e) {
@@ -75,11 +75,10 @@
       const t = e.target.closest('button, a');
       if (!t) return;
       if (t.dataset.range) { Views.setRange(t.dataset.range); route(); }
-      if (t.dataset.source) { t.disabled = true; await switchSource(t.dataset.source); }
       if (t.id === 'eodhd-remove') {
-        await Store.db.settings.delete([ctx.owner, 'eodhd_key']);
+        await Store.db.settings.bulkDelete([[ctx.owner, 'eodhd_key'], [ctx.owner, 'eodhd_plan']]);
         await Prices.forget('eodhd');
-        await switchSource('demo');
+        await connectionChanged();
       }
     });
     document.addEventListener('submit', async (e) => {
@@ -87,14 +86,15 @@
       if (e.target.id === 'eodhd-form') {
         const key = $('#eodhd-key').value.trim(), msg = $('#key-msg'), btn = e.target.querySelector('button');
         if (!key) return;
-        btn.disabled = true; msg.innerHTML = '<p class="small muted">Checking with EODHD…</p>';
+        btn.disabled = true; msg.innerHTML = '<p class="small muted">Checking with EODHD APIs…</p>';
         try {
           const r = await Api.call('POST', '/eodhd/check', { 'X-EODHD-Key': key });
-          if (!r.ok) { msg.innerHTML = '<div class="alert">EODHD didn’t accept that key. Check you copied all of it from your EODHD dashboard.</div>'; btn.disabled = false; return; }
+          if (!r.ok) { msg.innerHTML = '<div class="alert">EODHD APIs didn’t accept that token. Check you copied all of it from your EODHD APIs dashboard.</div>'; btn.disabled = false; return; }
           await Store.setSetting(ctx.owner, 'eodhd_key', key);
+          await Store.setSetting(ctx.owner, 'eodhd_plan', r.plan);
           await Prices.forget('eodhd');
-          await switchSource('eodhd');
-          const f = $('#flash'); if (f) f.innerHTML = '<div class="flash">Connected ✓ EODHD accepted your key. The example experiments now use real prices.</div>';
+          await connectionChanged();
+          const f = $('#flash'); if (f) f.innerHTML = '<div class="flash">Connected ✓ EODHD APIs accepted your key.</div>';
         } catch (err) {
           msg.innerHTML = '<div class="alert">' + F.esc(err.message) + '</div>'; btn.disabled = false;
         }

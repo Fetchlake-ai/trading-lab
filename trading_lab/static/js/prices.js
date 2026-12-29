@@ -1,6 +1,6 @@
 // Where prices come from, and loading them into the browser database.
 //   demo   made-up prices (until you connect real ones)
-//   eodhd  your own EODHD key, passed on by the Lab's server on this computer
+//   eodhd  your own EODHD APIs key, passed on by the Lab's server on this computer
 // Real prices are fetched at most once a day per share, then read from this browser.
 (function (root) {
   'use strict';
@@ -8,15 +8,12 @@
   const SINCE = '2025-11-01'; // early enough for the demos; widened when people make their own experiments
 
   const LABEL = {
-    demo: 'Demo data: made-up prices',
-    eodhd: 'Real prices: EODHD, your key',
+    demo: 'Preview: made-up prices',
+    eodhd: 'Real prices: EODHD APIs, your key',
   };
 
-  // The saved choice, or demo prices.
-  async function sourceFor(owner) {
-    const saved = await Store.getSetting(owner, 'provider', null);
-    return saved === 'eodhd' && (await Store.getSetting(owner, 'eodhd_key', '')) ? 'eodhd' : 'demo';
-  }
+  // Real prices as soon as there's a key; until then, the made-up preview.
+  const sourceFor = async (owner) => ((await Store.getSetting(owner, 'eodhd_key', '')) ? 'eodhd' : 'demo');
 
   async function fetchFrom(owner, codes) {
     const key = await Store.getSetting(owner, 'eodhd_key', '');
@@ -53,7 +50,7 @@
     return { prices, missing, message };
   }
 
-  // Forget fetched prices for a source (e.g. after changing the EODHD key).
+  // Forget fetched prices for a source (e.g. after changing the EODHD APIs key).
   async function forget(source) {
     await Store.db.prices.where('[source+code]').between([source, Store.Dexie.minKey], [source, Store.Dexie.maxKey]).delete();
     const keys = await Store.db.settings.where('[owner+key]').between(['*', 'px:' + source + ':'], ['*', 'px:' + source + ':￿']).primaryKeys();

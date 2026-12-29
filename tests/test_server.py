@@ -62,3 +62,19 @@ def test_key_is_required():
 def test_index_ticker():
     assert prices.ticker("XJO") == "AXJO.INDX"
     assert prices.ticker("BHP") == "BHP.AU"
+
+
+@pytest.mark.parametrize("status,body,expected", [
+    (200, {"name": "Jo", "email": "jo@example.com", "dailyRateLimit": 20}, {"ok": True, "plan": "free"}),
+    (200, {"name": "Jo", "email": "jo@example.com", "dailyRateLimit": 100000}, {"ok": True, "plan": "paid"}),
+    (401, "Unauthenticated", {"ok": False, "plan": None}),
+])
+def test_key_check_returns_only_the_plan(monkeypatch, status, body, expected):
+    reply = httpx.Response(status, json=body) if isinstance(body, dict) else httpx.Response(status, text=body)
+    monkeypatch.setattr(httpx, "get", lambda *a, **kw: reply)
+    assert client.post("/api/eodhd/check", headers={"X-EODHD-Key": KEY}).json() == expected
+
+
+def test_key_check_when_eodhd_is_having_trouble(monkeypatch):
+    monkeypatch.setattr(httpx, "get", lambda *a, **kw: httpx.Response(500, text="oops"))
+    assert client.post("/api/eodhd/check", headers={"X-EODHD-Key": KEY}).status_code == 502

@@ -19,6 +19,7 @@ SYD = ZoneInfo("Australia/Sydney")
 CODE_RE = re.compile(r"^[A-Z0-9]{2,6}$")
 INDICES = {"XJO": "AXJO.INDX"}
 MAX_CODES = 60
+FREE_DAILY_LIMIT = 20  # EODHD's free plan: 20 requests a day and 1 year of history
 
 
 class BadKey(Exception):
@@ -74,10 +75,21 @@ def from_eodhd(key: str, codes: list[str], since: date) -> tuple[dict, list[str]
     return out, missing
 
 
-def check_key(key: str) -> bool | None:
-    """True = EODHD accepts the key, False = it refuses it, None = EODHD couldn't be reached."""
+def check_key(key: str) -> dict | None:
+    """{"ok": is the key accepted, "plan": "free" or "paid"}. None = EODHD couldn't be reached.
+
+    Only the plan is read from the reply: EODHD also sends the person's name and email, which we ignore.
+    """
     try:
         r = httpx.get("https://eodhd.com/api/user", params={"api_token": key, "fmt": "json"}, timeout=15)
     except httpx.HTTPError:
         return None
-    return r.status_code == 200 and not r.text.strip().startswith("Unauthenticated")
+    if r.status_code in (401, 403) or r.text.strip().startswith("Unauthenticated"):
+        return {"ok": False, "plan": None}
+    if r.status_code != 200:
+        return None
+    try:
+        limit = int(r.json().get("dailyRateLimit") or 0)
+    except (ValueError, TypeError, AttributeError):
+        return None
+    return {"ok": True, "plan": "free" if limit <= FREE_DAILY_LIMIT else "paid"}

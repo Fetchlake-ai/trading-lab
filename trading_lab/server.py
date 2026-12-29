@@ -1,4 +1,4 @@
-"""The Lab's small local server: it serves the pages and passes price requests to EODHD."""
+"""The Lab's small local server: it serves the pages and passes price requests to EODHD APIs."""
 import re
 from pathlib import Path
 
@@ -16,7 +16,7 @@ app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1
 def _key(raw: str | None) -> str:
     k = (raw or "").strip()
     if not re.fullmatch(r"[A-Za-z0-9._-]{8,100}", k):
-        raise HTTPException(400, "That doesn’t look like an EODHD key. Copy it again from your EODHD dashboard.")
+        raise HTTPException(400, "That doesn’t look like an EODHD APIs key. Copy it again from your EODHD APIs dashboard.")
     return k
 
 
@@ -35,16 +35,16 @@ def prices_eodhd(codes: str, since: str | None = Query(None, alias="from"), x_eo
     try:
         out, missing = prices.from_eodhd(key, cs, d)
     except prices.BadKey:
-        raise HTTPException(400, "EODHD didn’t accept your key. Check it in Connect your data.")
+        raise HTTPException(400, "EODHD APIs didn’t accept your key. Check it in Connect your data.")
     return {"prices": out, "missing": missing, "message": None}
 
 
 @app.post("/api/eodhd/check")
 def eodhd_check(x_eodhd_key: str | None = Header(None)):
-    ok = prices.check_key(_key(x_eodhd_key))
-    if ok is None:
-        raise HTTPException(502, "Couldn’t reach EODHD just now. Try again in a minute.")
-    return {"ok": ok}
+    result = prices.check_key(_key(x_eodhd_key))
+    if result is None:
+        raise HTTPException(502, "Couldn’t reach EODHD APIs just now. Try again in a minute.")
+    return result
 
 
 app.mount("/", StaticFiles(directory=Path(__file__).parent / "static", html=True), name="static")
