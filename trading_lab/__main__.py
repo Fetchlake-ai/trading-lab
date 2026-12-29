@@ -1,10 +1,48 @@
-"""Start the Lab on this computer: python -m trading_lab"""
+"""Start the Lab on this computer and open it in the browser: python -m trading_lab"""
 import os
+import socket
+import subprocess
+import sys
+import threading
+import webbrowser
 
+import httpx
 import uvicorn
 
-if __name__ == "__main__":
+from trading_lab.server import app
+
+
+def complain(text: str):
+    """Show a problem even when the Lab was opened from an icon, with no terminal to print in."""
+    if sys.platform == "win32":
+        import ctypes
+        ctypes.windll.user32.MessageBoxW(0, text, "Fetchlake Trading Lab", 0x30)
+    elif sys.platform == "darwin" and getattr(sys, "frozen", False):
+        subprocess.run(["osascript", "-e", f'display alert "Fetchlake Trading Lab" message "{text}"'], check=False)
+    raise SystemExit(text)
+
+
+def main():
+    if sys.stdout is None:   # opened from an icon on Windows: there's nowhere to print
+        sys.stdout = sys.stderr = open(os.devnull, "w", encoding="utf-8")
     port = int(os.environ.get("PORT", "7200"))
-    print(f"Fetchlake Trading Lab: open http://localhost:{port} in your browser. Press Ctrl+C here to stop.")
+    address = f"http://localhost:{port}"
+    show = (lambda: None) if os.environ.get("LAB_NO_BROWSER") else (lambda: webbrowser.open(address))
+    try:
+        running = httpx.get(f"{address}/api/health", timeout=2).json().get("app") == "fetchlake-trading-lab"
+    except (httpx.HTTPError, ValueError, AttributeError):
+        running = False
+    if running:   # opened twice: just show the one that's already going
+        show()
+        return
+    with socket.socket() as s:
+        if s.connect_ex(("127.0.0.1", port)) == 0:
+            complain(f"Another program is using port {port}. Close it, or set PORT to another number.")
+    print(f"Fetchlake Trading Lab is running at {address}\nTo stop it, choose Close the Lab on the Your data page.", flush=True)
+    threading.Timer(1.5, show).start()
     # 127.0.0.1 = only this computer can reach it. There is no login, so don't put it on the internet.
-    uvicorn.run("trading_lab.server:app", host="127.0.0.1", port=port, log_level="warning")
+    uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")
+
+
+if __name__ == "__main__":
+    main()

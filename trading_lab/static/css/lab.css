@@ -352,3 +352,29 @@ th.num, td.num { text-align: right; }
 .gnum { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; font-size: 14px; }
 .plans { border-collapse: collapse; font-size: 13.5px; }
 .plans th, .plans td { text-align: left; vertical-align: top; padding: 8px 14px 8px 0; border-bottom: 1px solid var(--line-soft); white-space: normal; }
+
+/* Price history and backtesting */
+.stack { display: flex; flex-direction: column; gap: 12px; }
+.bar i { display: block; height: 100%; background: var(--accent); border-radius: 999px; transition: width .4s; }
+.plain { margin: 0; padding-left: 18px; line-height: 1.6; }
+.plain li + li { margin-top: 6px; }
+.picks, .qa { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.picks legend, .qa legend { font-weight: 700; font-size: 15px; padding: 0; margin-bottom: 10px; }
+.pick { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; cursor: pointer; }
+.pick:has(input:checked) { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.pick > span { display: flex; flex-direction: column; gap: 3px; }
+.qa + .qa { border-top: 1px solid var(--line-soft); padding-top: 18px; }
+.qa [hidden] { display: none; }
+.qa input:not([type=checkbox]), .qa select { min-height: 40px; padding: 0 12px; border: 1px solid var(--field-line); border-radius: 8px; background: var(--field); color: var(--ink); font: inherit; font-size: 14px; width: 100%; box-sizing: border-box; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: end; }
+.sug { display: flex; flex-direction: column; gap: 10px; padding: 18px; }
+.sug h3, .sug p { margin: 0; }
+.sug .row { margin-top: auto; }
+.trades { max-height: 420px; overflow-y: auto; }
+.notes-page { max-width: 760px; }
+.notes-table { width: 100%; border-collapse: collapse; }
+.notes-table th, .notes-table td { text-align: left; vertical-align: top; padding: 10px 14px; border-top: 1px solid var(--line-soft); white-space: normal; }
+.notes-table .num { text-align: right; white-space: nowrap; }
+.card > p + .row, .card > div + .row { margin-top: 12px; }
+.guide-card > .row, .sug > .row, .soon > .row { margin-top: 0; }
+.sug > .row { margin-top: auto; }

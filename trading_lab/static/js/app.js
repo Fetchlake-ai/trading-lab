@@ -1,7 +1,7 @@
 // Start-up: set up this browser's data, then show the page for the address.
 (function (root) {
   'use strict';
-  const { Api, Store, Views, F, Prices, Demo } = root.Lab;
+  const { Api, Store, Views, F, Prices, Demo, History, Tests } = root.Lab;
   const $ = (s) => document.querySelector(s);
   const ctx = { owner: 'local', today: F.sydneyToday(), source: 'demo', prices: {}, priceNote: null };
 
@@ -52,6 +52,11 @@
     try {
       if (h.startsWith('exp-')) { html = await Views.experiment(ctx, h.slice(4)); key = 'experiments'; }
       else if (h === 'data') html = Views.data();
+      else if (h === 'prices') html = await History.page(ctx);
+      else if (h === 'tidying') { html = await History.notes(); key = 'prices'; }
+      else if (h === 'backtest') html = await Tests.page();
+      else if (h === 'test-new') { html = Tests.form(); key = 'backtest'; }
+      else if (h.startsWith('test-')) { html = await Tests.result(h.slice(5)); key = 'backtest'; }
       else if (h === 'connect') html = await Views.connect(ctx);
       else if (Views.LOCKED.has(h) && ctx.source === 'demo') html = Views.locked();
       else if (Views.PAGES[h]) html = Views.PAGES[h](ctx);
@@ -63,7 +68,9 @@
     if (mine !== routing) return; // a newer click won
     $('#view').innerHTML = html;
     setActive(key);
+    if ($('#rule-form')) Tests.showParts($('#rule-form'));
   }
+  root.Lab.route = route; // so a page can redraw itself
 
   function showNotice() {
     const n = $('#notice'), ok = $('#n-ok'), go = $('#n-go');
@@ -75,6 +82,11 @@
       const t = e.target.closest('button, a');
       if (!t) return;
       if (t.dataset.range) { Views.setRange(t.dataset.range); route(); }
+      if (t.id === 'quit') {
+        t.disabled = true;
+        await Api.call('POST', '/quit');
+        return gate('The Lab is closed', '<p>You can close this tab. To use the Lab again, open it the same way as before.</p>');
+      }
       if (t.id === 'eodhd-remove') {
         await Store.db.settings.bulkDelete([[ctx.owner, 'eodhd_key'], [ctx.owner, 'eodhd_plan']]);
         await Prices.forget('eodhd');

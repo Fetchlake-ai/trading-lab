@@ -7,7 +7,7 @@ from trading_lab import prices
 from trading_lab.server import app
 
 KEY = "abc123SECRETkey.x"
-client = TestClient(app, base_url="http://localhost")
+client = TestClient(app, base_url="http://localhost", headers={"X-Lab": "1"})
 
 
 def fake_eodhd(monkeypatch, handler):
@@ -16,7 +16,7 @@ def fake_eodhd(monkeypatch, handler):
 
 
 def test_page_and_health_load():
-    assert client.get("/api/health").json() == {"ok": True}
+    assert client.get("/api/health").json()["ok"] is True
     assert "Trading Lab" in client.get("/").text
 
 
@@ -78,3 +78,68 @@ def test_key_check_returns_only_the_plan(monkeypatch, status, body, expected):
 def test_key_check_when_eodhd_is_having_trouble(monkeypatch):
     monkeypatch.setattr(httpx, "get", lambda *a, **kw: httpx.Response(500, text="oops"))
     assert client.post("/api/eodhd/check", headers={"X-EODHD-Key": KEY}).status_code == 502
+
+
+def test_other_websites_cannot_make_changes():
+    for path in ("/api/quit", "/api/data/delete", "/api/data/start"):
+        assert TestClient(app, base_url="http://localhost").post(path).status_code == 403
+
+
+@pytest.fixture
+def lab(tmp_path, monkeypatch):
+    from trading_lab import database, panel
+    monkeypatch.setenv("LAB_DATA_DIR", str(tmp_path))
+    database.close(); panel.forget()
+    yield database.connect()
+    database.close(); panel.forget()
+
+
+def fill(con):
+    """A small made-up market from 2004 to 2024, saved the way a download saves it."""
+    import numpy as np
+    from datetime import date, timedelta
+    from trading_lab import clean, database, setup_job
+    closed, rng = set(clean.holidays()), np.random.default_rng(3)
+    days = [d for i in range(7600) if (d := date(2004, 1, 1) + timedelta(days=i)).weekday() < 5 and d.isoformat() not in closed]
+    for code, kind in (("AAA", "share"), ("BBB", "share"), ("CCC", "share"), ("STW", "ETF")):
+        con.execute("INSERT INTO companies VALUES (?, ?, ?, ?, true, false)", [code + ".AU", code, code, kind])
+        px = 10 * np.exp(np.cumsum(rng.normal(0, .01, len(days))))
+        rows = [{"date": d.isoformat(), "open": p, "high": p, "low": p, "close": p, "adjusted_close": p, "volume": 1e6} for d, p in zip(days, px)]
+        setup_job.save_batch(con, [(code + ".AU", {"eod": rows, "div": [], "splits": []})])
+    import json
+    database.set_setting(con, "report", json.dumps(clean.run(con))); database.set_setting(con, "ready", "yes"); database.set_setting(con, "as_of", days[-1].isoformat())
+
+
+def test_running_every_suggested_test_then_the_final_check(lab):
+    fill(lab)
+    listed = client.get("/api/tests").json()
+    for s in listed["suggested"]:
+        early = client.post("/api/tests/run", json={"rule": s["rule"], "name": s["title"], "period": "check"})
+        assert early.status_code == 400 and "practice years first" in early.json()["detail"]
+        r = client.post("/api/tests/run", json={"rule": s["rule"], "name": s["title"], "period": "practice"})
+        assert r.status_code == 200, r.text
+        got = client.get(f"/api/tests/{r.json()['id']}").json()
+        assert got["result"]["start"][:4] == "2005" and got["result"]["end"][:4] == "2022" and got["check_id"] is None
+        assert client.post("/api/tests/run", json={"rule": s["rule"], "name": s["title"], "period": "check"}).status_code == 200
+        assert client.get(f"/api/tests/{r.json()['id']}").json()["check_id"]
+    after = client.get("/api/tests").json()
+    assert after["tried"] == len(listed["suggested"]) and len(after["saved"]) == 2 * after["tried"]
+
+
+def test_no_prices_means_no_tests(lab):
+    r = client.post("/api/tests/run", json={"rule": {}, "name": "", "period": "practice"})
+    assert r.status_code == 409
+
+
+def test_a_free_plan_cannot_start_the_download(lab, monkeypatch):
+    monkeypatch.setattr(prices, "check_key", lambda k: {"ok": True, "plan": "free"})
+    r = client.post("/api/data/start", json={"kind": "download"}, headers={"X-EODHD-Key": KEY})
+    assert r.status_code == 400 and "free one" in r.json()["detail"]
+
+
+def test_deleting_prices_keeps_saved_tests(lab):
+    fill(lab)
+    rule = client.get("/api/tests").json()["suggested"][0]["rule"]
+    client.post("/api/tests/run", json={"rule": rule, "name": "x", "period": "practice"})
+    assert client.post("/api/data/delete").status_code == 200
+    assert client.get("/api/data").json()["ready"] is False and len(client.get("/api/tests").json()["saved"]) == 1

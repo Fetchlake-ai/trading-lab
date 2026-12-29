@@ -1,0 +1,108 @@
+[
+ {
+  "key": "random",
+  "title": "Pick shares at random",
+  "question": "How well would you do with no skill at all?",
+  "look": "Compare every other idea with this one, as well as with the index fund. An idea that can’t clearly beat random picks isn’t telling you much.",
+  "fool": "One random run can be lucky or unlucky.",
+  "rule": {
+   "universe": "liquid",
+   "freq": "month",
+   "top_n": 10,
+   "hold_n": 3,
+   "hold_unit": "months",
+   "cash": 10000,
+   "stop_on": false,
+   "signal": "random"
+  }
+ },
+ {
+  "key": "dip",
+  "title": "Buy the dip",
+  "question": "If you buy a large share after it falls 10% from its recent high, and sell when it gets back there, do you come out ahead?",
+  "look": "Look at the average result as well as how often you win. Check how much the losing trades cost.",
+  "fool": "Shares that never recover hurt the most, and they’re easy to forget.",
+  "rule": {
+   "universe": "top200",
+   "freq": "week",
+   "top_n": 10,
+   "hold_n": 12,
+   "hold_unit": "months",
+   "cash": 10000,
+   "stop_on": false,
+   "signal": "dip",
+   "dip_pct": 10,
+   "recover_on": true
+  }
+ },
+ {
+  "key": "momentum",
+  "title": "Follow the winners",
+  "question": "Do shares that did well over the past 6 months keep doing well?",
+  "look": "Look at the worst fall as well as the final amount. Could you have held on through it?",
+  "fool": "A few very big winners can make an average look better than the usual result.",
+  "rule": {
+   "universe": "liquid",
+   "freq": "month",
+   "top_n": 10,
+   "hold_n": 3,
+   "hold_unit": "months",
+   "cash": 10000,
+   "stop_on": false,
+   "signal": "momentum"
+  }
+ },
+ {
+  "key": "high",
+  "title": "Buy at a one-year high",
+  "question": "Is a share at its highest price in a year too expensive, or still climbing?",
+  "look": "Try adding a stop-loss and see whether it helps or just adds trades.",
+  "fool": "Changing the stop-loss until the result looks good is a way of fooling yourself.",
+  "rule": {
+   "universe": "liquid",
+   "freq": "month",
+   "top_n": 10,
+   "hold_n": 3,
+   "hold_unit": "months",
+   "cash": 10000,
+   "stop_on": false,
+   "signal": "high"
+  }
+ },
+ {
+  "key": "bounce",
+  "title": "Buy last week’s biggest fallers",
+  "question": "Do shares bounce back after a very bad week?",
+  "look": "Look at the total brokerage. This idea trades a lot.",
+  "fool": "Small gains per trade can disappear once you pay to buy and sell.",
+  "rule": {
+   "universe": "liquid",
+   "freq": "week",
+   "top_n": 10,
+   "hold_n": 5,
+   "hold_unit": "days",
+   "cash": 10000,
+   "stop_on": false,
+   "signal": "fallers",
+   "look": "week"
+  }
+ },
+ {
+  "key": "volume",
+  "title": "Buy unusual activity",
+  "question": "When a share trades 5 times more than normal, is that a useful signal?",
+  "look": "Look at how often you win compared with random picks.",
+  "fool": "Heavy trading can mean bad news as easily as good news.",
+  "rule": {
+   "universe": "liquid",
+   "freq": "week",
+   "top_n": 10,
+   "hold_n": 1,
+   "hold_unit": "months",
+   "cash": 10000,
+   "stop_on": false,
+   "signal": "volume",
+   "volx": 5
+  }
+ }
+]

@@ -1,0 +1,9 @@
+Fetchlake Trading Lab is a research tool. It lets you test share-trading ideas on past ASX prices with pretend money.
+
+It is not financial advice, and nothing in it is a recommendation to buy or sell. Past performance is not a reliable indicator of future performance.
+
+To use it you need:
+- your own EODHD APIs account. The Lab shows you how to set it up. Testing ideas needs a paid plan, which you buy from EODHD APIs.
+- about 5 GB of free disk space for the price history.
+
+The Lab opens in your web browser. To stop it, go to "Your data" in the Lab and choose "Close the Lab".

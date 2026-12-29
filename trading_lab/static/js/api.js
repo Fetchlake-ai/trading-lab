@@ -2,18 +2,22 @@
 (function (root) {
   'use strict';
   const cfg = {
-    // Where the sign-up button goes. When affiliate is true, the page says Fetchlake may earn a commission.
-    eodhdUrl: 'https://eodhd.com/register',
-    eodhdPricingUrl: 'https://eodhd.com/pricing',
-    affiliate: false,
+    // Fetchlake's affiliate links. While affiliate is true, the page says Fetchlake may earn a commission.
+    eodhdUrl: 'https://eodhd.com?via=fetchlake',
+    eodhdPricingUrl: 'https://eodhd.com/pricing?via=fetchlake',
+    affiliate: true,
   };
 
-  async function call(method, path, headers) {
+  async function call(method, path, headers, body) {
     let res;
     try {
-      res = await fetch('/api' + path, { method, headers: headers || {} });
+      res = await fetch('/api' + path, {
+        method,
+        headers: Object.assign({ 'X-Lab': '1' }, body ? { 'Content-Type': 'application/json' } : {}, headers || {}),
+        body: body ? JSON.stringify(body) : undefined,
+      });
     } catch (e) {
-      throw new Error('Can’t reach the Lab. Check it’s still running in your terminal, then reload the page.');
+      throw new Error('Can’t reach the Lab. Check it’s still open on your computer, then reload the page.');
     }
     const data = await res.json().catch(() => null);
     if (!res.ok) throw new Error((data && typeof data.detail === 'string' && data.detail) || 'Something went wrong (' + res.status + ').');

@@ -105,7 +105,7 @@
   const soon = (title, sub, what) => '<div class="page-head"><div><h1>' + title + '</h1><p class="sub">' + sub + '</p></div></div>' +
     '<section class="card soon"><span class="step">Not built yet</span><ul>' + what.map((w) => '<li>' + w + '</li>').join('') + '</ul></section>';
   // Everything except the examples needs the person's own EODHD APIs connection.
-  const LOCKED = new Set(['new', 'practice', 'watchlists', 'history', 'backtest']);
+  const LOCKED = new Set(['new', 'practice', 'watchlists', 'history']);
   const locked = () => '<div class="page-head"><div><h1>Connect EODHD APIs to unlock this</h1><p class="sub">The Lab works on real share prices, which come from your own EODHD APIs account.</p></div></div>' +
     '<section class="card soon"><p class="small">It takes a few minutes, and the guide shows you each step.</p><div class="row"><a class="btn" href="#connect">Show me how</a><a class="btn-ghost" href="#experiments">Look at the examples</a></div></section>';
   const PAGES = {
@@ -113,7 +113,6 @@
     practice: () => soon('Practice account', 'Trade by hand with virtual money.', ['Balance, cash, positions with profit or loss.', 'Place a trade: it fills at the next trading day’s open, with brokerage.', 'Orders waiting to fill, with Cancel.']),
     watchlists: () => soon('Watchlists', 'Shares you’re keeping an eye on.', ['Several lists, with notes on each share.', 'Last close, day and 1-month change, and a small trend chart.']),
     history: () => soon('Trade history', 'Every simulated trade, from the practice account and your experiments.', ['Filter by practice account or experiments.', 'Download as a CSV spreadsheet.']),
-    backtest: () => soon('Backtesting', 'Test a trading rule on past prices.', ['Choose which shares, when to buy, when to sell and how much.', 'Runs on prices from your own data connection.']),
   };
 
   // ---- Connect your data: a step-by-step guide until a key is saved, then the connection's status ----
@@ -125,18 +124,19 @@
     const step = (n, title, body) => '<li><span class="gnum" aria-hidden="true">' + n + '</span><div><h2>' + title + '</h2>' + body + '</div></li>';
     const plans = '<div class="scroll-x"><table class="plans"><thead><tr><th>EODHD APIs plan</th><th>What you can do in the Lab</th></tr></thead><tbody>' +
       '<tr><td><b>Free</b></td><td>Try it out. 1 year of prices and 20 requests a day.</td></tr>' +
-      '<tr><td><b>EOD Historical Data: All World</b></td><td>Full price history, including companies that have left the ASX. Backtesting will need this plan.</td></tr></tbody></table></div>' +
+      '<tr><td><b>EOD Historical Data: All World</b></td><td>Full price history, including companies that have left the ASX. You need this plan to test ideas.</td></tr></tbody></table></div>' +
       '<p class="small">' + link(cfg.eodhdPricingUrl, 'See current prices on EODHD APIs') + '. It’s a monthly subscription paid to EODHD APIs, not to Fetchlake.</p>';
     const personal = '<p class="small muted">EODHD APIs’ personal plans are for your own use. Don’t share your key, or post prices or charts from the Lab, without asking EODHD APIs first.</p>';
     if (key) {
       return '<div class="page-head"><div><h1>Your EODHD APIs connection</h1></div></div><div id="flash"></div>' +
         '<section class="card guide-card"><div class="row"><span class="badge-real"><span class="dot ok"></span>Connected</span><span class="small">Key <span class="mono">••••' + esc(key.slice(-4)) + '</span></span></div>' +
-        (plan === 'free' ? '<div class="warnbox"><b>You’re on EODHD APIs’ free plan.</b> You have 1 year of prices. Backtesting will need the All World plan. If you upgrade, remove your key here and connect it again.</div>' + plans : '') +
-        personal + '<div class="row"><a class="btn" href="#experiments">Go to My experiments</a><button class="btn-ghost" type="button" id="eodhd-remove">Remove key</button></div></section>';
+        (plan === 'free' ? '<div class="warnbox"><b>You’re on EODHD APIs’ free plan.</b> You have 1 year of prices. To test ideas on past prices, you need the All World plan. If you upgrade, remove your key here and connect it again.</div>' + plans : '') +
+        (plan === 'free' ? '' : '<p><b>Next:</b> download the price history, so you can test your ideas on past prices.</p>') +
+        personal + '<div class="row">' + (plan === 'free' ? '<a class="btn" href="#experiments">Go to My experiments</a>' : '<a class="btn" href="#prices">Set up price history</a>') + '<button class="btn-ghost" type="button" id="eodhd-remove">Remove key</button></div></section>';
     }
     return '<div class="page-head"><div><h1>Connect EODHD APIs</h1><p class="sub">EODHD APIs is a company that sells share price data. The Lab gets its real prices from your own EODHD APIs account.</p></div></div>' +
       '<section class="card guide-card"><ol class="guide">' +
-      step(1, 'Create your EODHD APIs account', '<p>This opens EODHD APIs in a new tab. Come back here when you’ve signed up.</p>' + link(cfg.eodhdUrl, 'Sign up at EODHD APIs', 'btn') +
+      step(1, 'Create your EODHD APIs account', '<p>This opens their website in a new tab. Choose <b>Sign up</b> there, then come back here.</p>' + link(cfg.eodhdUrl, 'Go to EODHD APIs', 'btn') +
         (cfg.affiliate ? '<p class="small muted">This is an affiliate link: Fetchlake may earn a commission if you sign up.</p>' : '')) +
       step(2, 'Choose a plan', plans) +
       step(3, 'Copy your API token', '<p>An API token, also called an API key, is a long password that lets the Lab get prices for you. EODHD APIs shows it on your dashboard and also emails it to you.</p>') +
@@ -146,9 +146,9 @@
   }
 
   const data = () => '<div class="narrow"><h1>Your data</h1>' +
-    '<section class="card soon"><ul><li>Your experiments, notes, prices and EODHD APIs key are saved only in this browser, on this computer. Fetchlake can’t see them.</li>' +
-    '<li>Clearing this browser’s site data deletes them. There is no backup yet.</li>' +
-    '<li>The Lab contacts EODHD APIs (only if you connect a key), Google Fonts for its lettering, and jsDelivr for one code library.</li></ul></section></div>';
+    '<section class="card soon"><ul><li>Your EODHD APIs key, experiments and notes are saved in this browser. The price history and your test results are saved in a database file on this computer. Fetchlake can’t see any of it.</li>' +
+    '<li>Clearing this browser’s site data deletes your key, experiments and notes. There is no backup yet.</li>' +
+    '<li>The Lab contacts EODHD APIs (only if you connect a key), Google Fonts for its lettering, and jsDelivr for one code library.</li></ul></section><section class="card soon"><h2>Close the Lab</h2><p class="small">This stops the Lab running on your computer. Nothing is deleted.</p><div class="row"><button class="btn-ghost" type="button" id="quit">Close the Lab</button></div></section></div>';
 
   // End-of-day strip under the header.
   async function tape(ctx) {

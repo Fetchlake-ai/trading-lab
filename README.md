@@ -1,82 +1,64 @@
 # Fetchlake Trading Lab
 
-Try out share-trading ideas on the ASX with virtual money. The Lab runs on your own computer and opens in your browser. It never places real orders.
+**Test your share-trading idea before you risk money on it.** The Lab runs a simple rule over past ASX prices and compares it with just holding an index fund. It runs on your own computer and never places real orders.
 
-> **Research only, not financial advice.** All trading is simulated. Fetchlake doesn't recommend any shares, strategies or financial products, and nothing in the Lab is a recommendation to buy or sell. Past performance is not a reliable indicator of future performance.
+> **This is a research tool, not financial advice.** Everything is simulated. Nothing in the Lab is a recommendation to buy or sell any share, strategy or financial product. Past performance is not a reliable indicator of future performance.
+
+## What you need
+
+- Your own EODHD APIs account, which is where the prices come from. Testing ideas needs their **EOD Historical Data: All World** plan. [Sign up at EODHD APIs](https://eodhd.com?via=fetchlake) (affiliate link: Fetchlake may earn a commission).
+- About 5 GB of free disk space.
+
+The Lab walks you through the rest: connecting your account, downloading the price history (once, usually 30 to 60 minutes) and running your first test.
 
 ## What works today
 
-This is an early version.
-
 | Feature | Status |
 |---|---|
-| 4 example experiments, with charts, positions, trade logs and notes | Works |
-| Preview with made-up prices | Works |
-| Step-by-step EODHD APIs connection, then real ASX prices | Works |
-| Creating your own experiments | Not built yet |
-| Practice account (trading by hand with virtual money) | Not built yet |
-| Watchlists and trade history | Not built yet |
-| Backtesting your own rules | Not built yet |
+| Step-by-step EODHD APIs setup | Works |
+| Price history for the whole ASX, in a built-in database | Works |
+| Optional tidying of price mistakes, with notes on every rule | Works |
+| Testing your own rule, or one of 6 suggested tests | Works |
+| 4 example experiments | Works |
+| Creating experiments, practice account, watchlists, trade history | Not built yet |
 
-## Start it
+## How a test works
 
-You need [Python](https://www.python.org/downloads/) 3.12 or newer and [Git](https://git-scm.com/downloads).
+- The Lab decides using prices up to a day's close, then trades at the **next day's opening price**.
+- Brokerage is included: $5 up to $1,000, $10 up to $3,000, $19.95 up to $10,000, $29.95 up to $25,000, then 0.12%. Tax isn't.
+- Dividends are included, for your test and for the index fund.
+- You build your idea on 2005 to 2022, and keep 2023 onwards for one final check.
+- Each result lists reasons to be careful with it, such as too few trades.
 
-**Mac or Linux**
+## Tidying the prices
 
-```bash
-git clone https://github.com/Fetchlake-ai/trading-lab.git
-cd trading-lab
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-.venv/bin/python -m trading_lab
-```
-
-**Windows (PowerShell)**
-
-```powershell
-git clone https://github.com/Fetchlake-ai/trading-lab.git
-cd trading-lab
-py -m venv .venv
-.venv\Scripts\pip install -r requirements.txt
-.venv\Scripts\python -m trading_lab
-```
-
-Then open http://localhost:7200. Press Ctrl+C in the terminal to stop it. If port 7200 is taken, set the `PORT` environment variable to another number.
-
-## Connect EODHD APIs
-
-You need your own [EODHD APIs](https://eodhd.com/register) account to use the Lab. Without one, you only see a preview with made-up prices. Open **Connect your data** in the Lab and follow the 4 steps.
-
-EODHD APIs' free plan has 1 year of prices, which is enough to try the Lab. Backtesting will need their All World plan.
-
-The Lab makes one EODHD APIs request per share, at most once a day. EODHD APIs' personal plans are for your own use, so don't share your key, or post prices or charts, without asking EODHD APIs first.
+Price data always has some mistakes. The Lab can leave out prices that are almost certainly wrong and correct missed share splits. You choose whether to use this, and can switch at any time, because the original prices are always kept. The **How tidying works** page explains each rule and shows how many prices it affected.
 
 ## Your data
 
-- Experiments, notes, prices and your EODHD APIs key are saved only in your browser. Fetchlake can't see them.
-- Clearing your browser's site data deletes them. There is no backup yet.
-- The Lab contacts EODHD APIs (only if you connect a key), Google Fonts and jsDelivr (for the Dexie library).
+- Your EODHD APIs key, experiments and notes are saved in your browser. The price history and test results are in a database file on your computer. Fetchlake can't see any of it.
+- EODHD APIs' personal plans are for your own use, so don't share your key, or post prices, charts or results, without asking EODHD APIs first.
+- The Lab contacts EODHD APIs, Google Fonts and jsDelivr (for the Dexie library).
 - There is no login, so the Lab only answers to your own computer. Don't put it on the internet.
-
-## How trades are worked out
-
-- An order fills at the **next trading day's opening price**, using unadjusted prices.
-- Brokerage is included. Money is kept in whole cents.
-- A buy the cash can't cover is cancelled.
-- Dividends and share splits aren't counted yet.
 
 ## For developers
 
-- `trading_lab/server.py`: serves the pages and passes price requests on
-- `trading_lab/prices.py`: EODHD APIs
-- `trading_lab/static/`: the pages, in plain JavaScript with no build step
+You need Python 3.12 or newer.
 
 ```bash
+python3 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python -m trading_lab          # opens http://localhost:7200
 .venv/bin/python -m pytest
 node --test "tests/js/*.test.js"
 ```
+
+On Windows, use `py -m venv .venv` and `.venv\Scripts\` instead of `.venv/bin/`.
+
+- `trading_lab/setup_job.py`: download and updates · `clean.py`: tidying · `database.py`: the DuckDB file
+- `trading_lab/backtest.py`: the test engine · `suggested_tests.json`: the suggested tests
+- `trading_lab/static/`: the pages, in plain JavaScript with no build step
+- `packaging/` and `.github/workflows/installers.yml`: the Windows and Mac installers (start them from the Actions tab)
 
 ## Licence
 
