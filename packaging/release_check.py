@@ -8,6 +8,7 @@ import sys
 import time
 
 import duckdb
+import httpx
 from update_test import call, wait_for
 
 from trading_lab import __version__, database
@@ -36,11 +37,22 @@ with duckdb.connect(str(database.file())) as con:
     con.execute("INSERT OR REPLACE INTO settings VALUES ('update_check', 'yes')")
 
 open_old(app)
-for _ in range(10):   # GitHub limits how often one address can ask, and test machines share addresses
-    found = call("/api/update?force=true", timeout=30)
-    if found["latest"]:
-        break
-    time.sleep(30)
+# GitHub limits how often one address can ask, and test machines share addresses. The limit clears within an hour.
+stop = time.time() + 65 * 60
+while True:
+    try:
+        left = httpx.get("https://api.github.com/rate_limit", timeout=10).json()["resources"]["core"]   # asking this is free
+        print(f"GitHub allows this address {left['remaining']} more of {left['limit']} requests, until {time.ctime(left['reset'])}", flush=True)
+    except (httpx.HTTPError, ValueError, KeyError) as e:
+        left = {"remaining": 0}
+        print("GitHub's limit couldn't be read:", repr(e), flush=True)
+    if left["remaining"]:
+        found = call("/api/update?force=true", timeout=30)
+        if found["latest"]:
+            break
+        print("Asked, but no update was found:", found, flush=True)
+    assert time.time() < stop, "The Lab couldn't look up the latest version."
+    time.sleep(20)
 assert found["can_install"] and found["latest"]["version"] == __version__, found
 print(call("/api/update/install", "POST", 300), flush=True)
 wait_for(__version__, 200)

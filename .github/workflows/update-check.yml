@@ -11,7 +11,7 @@ jobs:
       matrix:
         os: [windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 85
     defaults: {run: {shell: bash}}
     env: {PYTHONUTF8: "1", LAB_NO_BROWSER: "1", OLD_VERSION: "0.2.0", PYTHONPATH: "."}
     steps:
