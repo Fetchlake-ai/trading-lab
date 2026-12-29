@@ -144,9 +144,9 @@
   }
 
   const data = () => '<div class="narrow"><h1>Your data</h1>' +
-    '<section class="card soon"><ul><li>Your EODHD APIs key, experiments and notes are saved in this browser. The price history, your test results and practice account are saved in a database file on this computer. Fetchlake can’t see any of it.</li>' +
-    '<li>Clearing this browser’s site data deletes your key, experiments and notes. There is no backup yet.</li>' +
-    '<li>The Lab contacts EODHD APIs (only if you connect a key), Google Fonts for its lettering, jsDelivr for one code library, and GitHub to check for updates. If you connect Claude or Codex, that app can read your test results and practice account.</li></ul></section><section class="card soon"><h2>Close the Lab</h2><p class="small">This stops the Lab running on your computer. Nothing is deleted.</p><div class="row"><button class="btn-ghost" type="button" id="quit">Close the Lab</button></div></section></div>';
+    '<section class="card soon"><ul><li>Your EODHD APIs key, AI key, experiments and notes are saved in this browser. The price history, your test results, reports and practice account are saved in a database file on this computer. Fetchlake can’t see any of it.</li>' +
+    '<li>Clearing this browser’s site data deletes your keys, experiments and notes. There is no backup yet.</li>' +
+    '<li>The Lab contacts EODHD APIs (only if you connect a key), Google Fonts for its lettering, jsDelivr for one code library, and GitHub to check for updates. If you add an AI key, the Lab sends OpenAI or Anthropic the ideas you describe, and the rule and results of each test you ask for a report on. If you connect Claude or Codex, that app can read your test results and practice account.</li></ul></section><section class="card soon"><h2>Close the Lab</h2><p class="small">This stops the Lab running on your computer. Nothing is deleted.</p><div class="row"><button class="btn-ghost" type="button" id="quit">Close the Lab</button></div></section></div>';
 
   // End-of-day strip under the header.
   async function tape(ctx) {

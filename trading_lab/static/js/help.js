@@ -1,7 +1,7 @@
-// The Claude or Codex page, and Updates and help.
+// The AI setup page, and Updates and help.
 (function (root) {
   'use strict';
-  const { Api, F } = root.Lab;
+  const { Api, F, AiKey } = root.Lab;
   const { esc } = F;
   const $ = (s) => document.querySelector(s);
 
@@ -13,14 +13,15 @@
 
   async function ai() {
     const apps = await Api.call('GET', '/ai-setup');
-    return '<div class="page-head"><div><h1>Use Claude or Codex with the Lab</h1><p class="sub">Describe an idea in your own words. The AI turns it into a test, runs it in the Lab and explains the result.</p></div></div>' +
-      '<div class="warnbox"><b>AI can be wrong.</b> Check the rule and the numbers in the Lab yourself. It isn’t a financial adviser, so don’t use it to decide what to buy or sell.</div>' +
+    return '<div class="page-head"><div><h1>AI setup</h1><p class="sub">Use AI to turn an idea into a test, and to explain the result. The Lab works without it too.</p></div></div>' +
+      '<div class="warnbox"><b>AI can be wrong.</b> Check the rule and the numbers in the Lab yourself. It isn’t a financial adviser, so don’t use it to decide what to buy or sell.</div>' + (await AiKey.card()) +
+      '<div class="section-title"><h2>Or use the Lab from Claude or Codex</h2></div><p class="small muted">If you have one of these apps on your computer, you can chat about your tests there instead. This doesn’t need an API key.</p>' +
       '<div class="grid">' + apps.map((a) => '<section class="card sug"><div class="row"><h3>' + esc(a.name) + '</h3>' + (a.connected ? '<span class="badge-real"><span class="dot ok"></span>Added</span>' : '') + '</div>' +
         (a.problem ? '<div class="alert">' + esc(a.problem) + '</div>' : a.connected ? '<p class="small"><b>Last step:</b> ' + HOW[a.key].restart + '</p><p class="small">Keep the Lab open while you use it.</p>'
           : a.found ? '<p class="small">Found on this computer. This adds the Lab to its settings, and keeps a copy of the old settings.</p>' : '<p class="small">Not found on this computer. Install it, sign in once, then come back.</p>') +
         '<div data-msg="' + a.key + '"></div><div class="row">' + (a.connected ? '<button class="btn-ghost" type="button" data-ai="' + a.key + '" data-on="">Disconnect</button>' : a.found ? '<button class="btn" type="button" data-ai="' + a.key + '" data-on="1"' + (a.problem ? ' disabled' : '') + '>Connect</button>' : '<a class="btn-ghost" href="' + HOW[a.key].get + '" target="_blank" rel="noopener">Get it</a><button class="btn-ghost" type="button" data-again="1">Check again</button>') + '</div></section>').join('') + '</div>' +
       '<div class="grid"><section class="card"><h2 class="panel-title">Things to ask</h2><ul class="plain small">' + ASK.map((t) => '<li>“' + t + '”</li>').join('') + '</ul></section>' +
-      '<section class="card"><h2 class="panel-title">What it can see and do</h2><ul class="plain small"><li><b>It can</b> read your test results and practice account, and run tests on 2005 to 2022.</li><li><b>It can’t</b> see your EODHD APIs key, place practice orders or run the final check.</li><li>What it reads is sent to Anthropic (Claude) or OpenAI (Codex) through your own account with them. Their plans and limits apply.</li><li>Keep its answers to yourself. To share results that contain EODHD APIs’ data, you need a commercial licence from them.</li></ul></section></div>';
+      '<section class="card"><h2 class="panel-title">What these apps can see and do</h2><ul class="plain small"><li><b>It can</b> read your test results and practice account, and run tests on 2005 to 2022.</li><li><b>It can’t</b> see your EODHD APIs key, place practice orders or run the final check.</li><li>What it reads is sent to Anthropic (Claude) or OpenAI (Codex) through your own account with them. Their plans and limits apply.</li><li>Keep its answers to yourself. To share results that contain EODHD APIs’ data, you need a commercial licence from them.</li></ul></section></div>';
   }
 
   async function help() {

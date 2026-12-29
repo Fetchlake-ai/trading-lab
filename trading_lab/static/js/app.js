@@ -55,7 +55,7 @@
       else if (h === 'prices') html = await History.page(ctx);
       else if (h === 'tidying') { html = await History.notes(); key = 'prices'; }
       else if (h === 'backtest') html = await Tests.page();
-      else if (h === 'test-new') { html = Tests.form(); key = 'backtest'; }
+      else if (h === 'test-new') { html = await Tests.form(); key = 'backtest'; }
       else if (h.startsWith('test-')) { html = await Tests.result(h.slice(5)); key = 'backtest'; }
       else if (h === 'ai') html = await Help.ai();
       else if (h === 'help') html = await Help.help();

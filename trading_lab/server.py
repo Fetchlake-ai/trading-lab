@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import __version__, ai_setup, backtest, clean, database, panel, practice, prices, setup_job, updates
+from . import __version__, ai_report, ai_setup, backtest, clean, database, panel, practice, prices, setup_job, updates
 
 HERE = Path(__file__).parent
 SUGGESTED = json.loads((HERE / "suggested_tests.json").read_text(encoding="utf-8"))
@@ -192,7 +192,9 @@ def test_one(test_id: int):
     if not row:
         raise HTTPException(404, "That test doesn’t exist.")
     checked = con.execute("SELECT max(id) FROM tests WHERE rule_key = ? AND period = 'check'", [row[2]]).fetchone()[0]
-    return {"id": test_id, "name": row[0], "rule": json.loads(row[1]), "period": row[3], "result": json.loads(row[4]), "check_id": checked}
+    report = con.execute("SELECT report, created FROM test_reports WHERE test_id = ?", [test_id]).fetchone()
+    return {"id": test_id, "name": row[0], "rule": json.loads(row[1]), "period": row[3], "result": json.loads(row[4]), "check_id": checked,
+            "report": {**json.loads(report[0]), "written": report[1].date().isoformat()} if report else None}
 
 
 @app.post("/api/tests/run")
@@ -225,7 +227,58 @@ def test_run(rule: dict = Body(), name: str = Body(""), period: str = Body("prac
 
 @app.post("/api/tests/{test_id}/delete")
 def test_delete(test_id: int):
-    database.connect().execute("DELETE FROM tests WHERE id = ?", [test_id])
+    con = database.connect()
+    con.execute("DELETE FROM test_reports WHERE test_id = ?", [test_id])
+    con.execute("DELETE FROM tests WHERE id = ?", [test_id])
+    return {"ok": True}
+
+
+# ---------- rules and reports written with the person's own AI key ----------
+
+def _ai_key(provider: str | None, key: str | None) -> tuple[str, str]:
+    k = (key or "").strip()
+    if provider not in ai_report.MODELS:
+        raise HTTPException(400, "Add your AI key on the AI setup page first.")
+    if not re.fullmatch(r"[A-Za-z0-9_-]{20,300}", k):
+        raise HTTPException(400, f"That doesn’t look like an API key from {ai_report.COMPANY[provider]}. Copy it again from their website.")
+    return provider, k
+
+
+@app.post("/api/ai-key/check")
+def ai_key_check(x_ai_provider: str | None = Header(None), x_ai_key: str | None = Header(None)):
+    who = _ai_key(x_ai_provider, x_ai_key)
+    try:
+        ai_report.check_key(*who)
+    except ai_report.AiError as e:
+        raise HTTPException(400, str(e))
+    return {"ok": True}
+
+
+@app.post("/api/ai-rule")
+def ai_rule(idea: str = Body(embed=True), x_ai_provider: str | None = Header(None), x_ai_key: str | None = Header(None)):
+    who, idea = _ai_key(x_ai_provider, x_ai_key), idea.strip()
+    if not 10 <= len(idea) <= 2000:
+        raise HTTPException(400, "Describe your idea in a sentence or two.")
+    try:
+        return ai_report.draft_rule(*who, idea)
+    except ai_report.AiError as e:
+        raise HTTPException(502, str(e))
+
+
+@app.post("/api/tests/{test_id}/report")
+def test_report(test_id: int, x_ai_provider: str | None = Header(None), x_ai_key: str | None = Header(None)):
+    who = _ai_key(x_ai_provider, x_ai_key)
+    t, con = test_one(test_id), database.connect()
+    earlier = con.execute("""SELECT result FROM tests WHERE period = 'practice' AND rule_key = (SELECT rule_key FROM tests WHERE id = ?)
+                             ORDER BY id DESC LIMIT 1""", [test_id]).fetchone() if t["period"] == "check" else None
+    tried = con.execute("SELECT count(DISTINCT rule_key) FROM tests").fetchone()[0]
+    facts = ai_report.build_facts(t["name"], t["period"], t["rule"], t["result"], _cautions(t["result"]), tried, json.loads(earlier[0]) if earlier else None)
+    try:
+        report = ai_report.write_report(*who, facts)
+    except ai_report.AiError as e:
+        raise HTTPException(502, str(e))
+    if con.execute("SELECT 1 FROM tests WHERE id = ?", [test_id]).fetchone():   # it may have been deleted while the AI was writing
+        con.execute("INSERT OR REPLACE INTO test_reports (test_id, created, report) VALUES (?, now(), ?)", [test_id, json.dumps(report)])
     return {"ok": True}
 
 
@@ -326,20 +379,27 @@ def ai_change(app_name: str = Body(alias="app"), on: bool = Body()):
 def _ai_allowed():
     """The link only works while at least one AI app is connected in the Lab."""
     if not any(a["connected"] for a in ai_setup.status()):
-        raise HTTPException(403, "The user hasn't connected an AI app in the Lab. They can do that on the Claude or Codex page.")
+        raise HTTPException(403, "The user hasn't connected an AI app in the Lab. They can do that on the AI setup page.")
 
 
-def _ai_result(test_id: int) -> dict:
-    t = test_one(test_id)
-    r = {k: v for k, v in t["result"].items() if k not in ("curve", "trade_list", "holding")}
+def _cautions(r: dict) -> list[str]:
+    """What the AI must mention about a result."""
     care = ["Tax is not counted, and real trades may fill at worse prices."]
     if r["sells"] < 30:
         care.append(f"Only {r['sells']} finished trades: too few to tell skill from luck.")
     if r.get("few_failures_before"):
         care.append(f"Few companies that left the ASX before {r['few_failures_before']} are in the data, so earlier years look better than they were.")
+    if r["exits"].get("stopped_trading"):
+        care.append(f"{r['exits']['stopped_trading']} shares stopped trading and were sold at their last price. In real life the money back may have been less, or nothing.")
     if r.get("mode") == "raw":
         care.append("Prices were not tidied, so data mistakes may have affected this.")
-    return {"id": test_id, "name": t["name"], "period": t["period"], "rule": t["rule"], "result": r, "warnings": care,
+    return care
+
+
+def _ai_result(test_id: int) -> dict:
+    t = test_one(test_id)
+    r = {k: v for k, v in t["result"].items() if k not in ("curve", "trade_list", "holding")}
+    return {"id": test_id, "name": t["name"], "period": t["period"], "rule": t["rule"], "result": r, "warnings": _cautions(r),
             "see_it_in_the_lab": f"#test-{test_id}"}
 
 

@@ -4,6 +4,7 @@ import json
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -42,6 +43,13 @@ assert "Trading Lab" in call("/")
 assert json.loads(call("/api/data"))["ready"] is False
 assert len(json.loads(call("/api/data/notes"))["rules"]) == 5
 assert json.loads(call("/api/tests"))["suggested"]
+for who in ("claude", "openai"):   # a made-up key must be refused by the real company, which shows their library was packed properly
+    r = urllib.request.Request(BASE + "/api/ai-key/check", method="POST", headers={"X-Lab": "1", "X-AI-Provider": who, "X-AI-Key": "sk-not-a-real-key-0000000000"})
+    try:
+        urllib.request.urlopen(r, timeout=60)
+        sys.exit(f"{who} accepted a made-up key.")
+    except urllib.error.HTTPError as e:
+        assert "didn’t accept" in e.read().decode(), who
 assert subprocess.run([sys.argv[1]], timeout=30).returncode == 0   # opening it twice is harmless
 exe = Path(sys.argv[1])
 assert "hasn't connected" in asyncio.run(asyncio.wait_for(ai_link(exe.with_name("lab-ai-link" + exe.suffix)), 60))

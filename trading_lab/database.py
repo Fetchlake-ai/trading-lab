@@ -24,6 +24,8 @@ CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
 CREATE SEQUENCE IF NOT EXISTS test_ids;
 CREATE TABLE IF NOT EXISTS tests (id INTEGER PRIMARY KEY, created TIMESTAMP DEFAULT now(), name TEXT, rule TEXT,
                                   rule_key TEXT, period TEXT, result TEXT);
+-- The AI's report on a test, one per test (ai_report.py)
+CREATE TABLE IF NOT EXISTS test_reports (test_id INTEGER PRIMARY KEY, created TIMESTAMP DEFAULT now(), report TEXT);
 -- The practice account (practice.py)
 CREATE TABLE IF NOT EXISTS practice_account (start_cash DOUBLE, cash DOUBLE, opened DATE, settled_to DATE);
 CREATE SEQUENCE IF NOT EXISTS order_ids;

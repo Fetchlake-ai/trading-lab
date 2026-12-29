@@ -26,8 +26,10 @@ Links to EODHD APIs in the Lab are affiliate links. Fetchlake may earn a commiss
 6. Mistakes can happen
 Prices, tidying, tests and AI answers can be wrong or incomplete. Check anything important yourself. The Lab is provided as it is, and we don't promise that it will always work or be free of errors.
 
-7. Claude, Codex and other AI apps
-If you connect an AI app, it can read your test results and practice account through your own account with that company. Their terms apply.
+7. AI
+- If you add an OpenAI or Claude API key, the Lab sends that company the ideas you describe, and the rule and results of each test you ask for a report on. They charge you for each use.
+- If you connect an AI app such as Claude or Codex, it can read your test results and practice account through your own account with that company.
+- Their terms apply. Fetchlake never receives your key or what you send.
 
 8. Your rights
 Nothing in these terms takes away rights you have under Australian Consumer Law, or any other law that can't be excluded. The code itself is covered by the MIT licence that comes with it.

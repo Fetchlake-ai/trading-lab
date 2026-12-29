@@ -395,3 +395,6 @@ td.wrap { white-space: normal; min-width: 140px; }
 .terms-box { flex: none; }
 .dialog { overflow-y: auto; }
 .dialog .panel-title { margin-bottom: 0; }
+.report h3 { font-size: 14px; margin: 16px 0 4px; }
+.report p, .report li { font-size: 14px; line-height: 1.6; max-width: 70ch; }
+.report .warnbox, .report ul + p { margin: 12px 0; }

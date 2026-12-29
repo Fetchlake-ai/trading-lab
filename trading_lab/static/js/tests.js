@@ -1,7 +1,7 @@
 // The Backtesting pages: suggested tests, your own rule, and results.
 (function (root) {
   'use strict';
-  const { Api, F, UI } = root.Lab;
+  const { Api, F, UI, AiKey } = root.Lab;
   const { esc, fdate, pct, cls } = F;
   const dollars = (v) => (v < 0 ? '−$' : '$') + Math.abs(Math.round(v)).toLocaleString('en-AU');
   const PERIOD = { practice: 'Practice years, 2005 to 2022', check: 'Final check, 2023 to now' };
@@ -14,6 +14,7 @@
   };
   const WHY = { hold: 'Time was up', stop: 'Stop-loss', recovered: 'Back at its old high', stopped_trading: 'Stopped trading' };
   let draft = null, draftName = '';
+  let idea = '', drafted = null;   // what someone typed in their own words, and what the AI made of it
 
   function words(r) {
     const buy = { random: 'shares picked at random', dip: 'shares at least ' + r.dip_pct + '% below their highest close in 60 days', momentum: 'the biggest risers over 6 months, skipping the latest month', high: 'shares at their highest price in a year', risers: 'the biggest risers over ' + OPTS.look[r.look], fallers: 'the biggest fallers over ' + OPTS.look[r.look], volume: 'shares trading at least ' + r.volx + ' times their normal amount' }[r.signal];
@@ -42,10 +43,25 @@
   const input = (name, label, value, extra) => '<div class="field"><label for="r-' + name + '">' + label + '</label><input id="r-' + name + '" name="' + name + '" value="' + esc(value) + '" ' + (extra || 'type="number" inputmode="decimal" step="any"') + '></div>';
   const tick = (name, label, on) => '<label class="check"><input type="checkbox" name="' + name + '"' + (on ? ' checked' : '') + '> ' + label + '</label>';
 
-  function form() {
+  const list = (title, items) => (items.length ? '<p class="small"><b>' + title + '</b></p><ul class="plain small">' + items.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '');
+
+  function ownWords(hasKey) {
+    if (!hasKey) return '<div class="tip"><b>Rather use your own words?</b> <a href="#ai">Add an AI key</a> and the AI can fill in these questions for you.</div>';
+    let out = '';
+    if (drafted && !drafted.can_test) out = '<div class="warnbox"><b>The Lab can’t test that as you wrote it.</b> ' + esc(drafted.reason) + '</div>';
+    if (drafted && drafted.can_test) {
+      out = '<div class="tip"><b>Is this what you meant?</b> ' + esc(words(drafted.rule)) + '</div>' + list('Not included, because the Lab can’t test it:', drafted.left_out) + list('You didn’t say, so the AI chose:', drafted.assumed) +
+        '<p class="small">The questions below are filled in to match. Change anything that’s wrong, then run the test.</p>';
+    }
+    return '<form id="idea-form" class="card guide-card"><div class="field"><label for="idea">Describe your idea in your own words</label><textarea id="idea" maxlength="2000" placeholder="Buy big shares that have fallen 10%, and sell them after 3 months">' + esc(idea) + '</textarea></div>' +
+      '<div class="row"><button class="btn" type="submit">Turn it into a test</button><span class="small muted">Or answer the questions below yourself.</span></div><div id="idea-msg" class="stack" aria-live="polite">' + out + '</div></form>';
+  }
+
+  async function form() {
+    const hasKey = !!(await AiKey.get());
     const r = Object.assign({ universe: 'liquid', signal: 'dip', freq: 'month', top_n: 10, hold_n: 3, hold_unit: 'months', cash: 10000, look: 'month', volx: 3, dip_pct: 10, stop_pct: 15 }, draft || {});
     const part = (k, title, body) => '<fieldset class="qa"' + (k ? ' data-part="' + k + '"' : '') + '><legend>' + title + '</legend>' + body + '</fieldset>';
-    return '<a href="#backtest" class="small">← Backtesting</a><div class="page-head"><div><h1>Set up your test</h1><p class="sub">Answer each question, then run it. No real money is involved.</p></div></div>' +
+    return '<a href="#backtest" class="small">← Backtesting</a><div class="page-head"><div><h1>Set up your test</h1><p class="sub">Answer each question, then run it. No real money is involved.</p></div></div><div class="stack">' + ownWords(hasKey) +
       '<form id="rule-form" class="card guide-card">' +
       part('', '1. What do you want to call it?', input('name', 'Name', draftName, 'type="text" maxlength="80" placeholder="My test"')) +
       part('', '2. Which shares can it choose from?', select('universe', 'Choose from', OPTS.universe, r.universe) + '<div data-if="universe=codes">' + input('codes', 'ASX codes, separated by commas', (r.codes || []).join(', '), 'type="text" placeholder="BHP, CBA, WES"') + '</div>') +
@@ -58,7 +74,7 @@
         tick('stop_on', 'Use a stop-loss: sell if it falls too far below what you paid', r.stop_on) + '<div data-if="stop_on">' + input('stop_pct', 'Sell after a fall of, in %', r.stop_pct) + '</div>') +
       part('', '5. How much pretend money?', '<div class="pair">' + input('cash', 'Starting money, in $', r.cash) + input('top_n', 'Hold up to how many shares at once?', r.top_n) + '</div>') +
       '<div id="rule-msg"></div><div class="row"><button class="btn" type="submit">Run the test on 2005 to 2022</button></div>' +
-      '<p class="small muted">Years from 2023 are kept aside for one final check, once you’re happy with your idea.</p></form>';
+      '<p class="small muted">Years from 2023 are kept aside for one final check, once you’re happy with your idea.</p></form></div>';
   }
 
   function read(f) {
@@ -74,6 +90,19 @@
     });
   }
 
+  function reportCard(t, hasKey) {
+    const p = t.report, para = (h, x) => '<h3>' + h + '</h3><p>' + esc(x) + '</p>', points = (h, xs) => '<h3>' + h + '</h3><ul class="plain">' + xs.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>';
+    const button = (label, cls) => '<div class="row"><button class="' + cls + '" type="button" data-report="' + t.id + '">' + label + '</button></div>';
+    let h = '<section class="card report" id="report"><h2 class="panel-title">AI report</h2>';
+    if (p) {
+      h += (p.unmatched_numbers.length ? '<div class="warnbox"><b>Check these numbers:</b> ' + p.unmatched_numbers.map(esc).join(', ') + '. The Lab couldn’t find them in your test’s results, so they may be wrong.</div>' : '') +
+        '<p>' + esc(p.summary) + '</p>' + para('Compared with the index fund', p.against_index_fund) + para('How it got there', p.how_it_got_there) + para('Could it be luck?', p.could_be_luck) + points('What to be careful about', p.be_careful) + points('Fair ways to check it further', p.try_next) +
+        '<p class="small muted">Written by AI (' + esc(p.model) + ') on ' + fdate(p.written) + '. It can be wrong, so check it against the results on this page. It isn’t financial advice.</p>';
+    } else h += '<p class="small">The AI explains this result in plain words: how it compares with the index fund, what drove it, and what could be fooling you.</p>';
+    h += '<div id="report-msg" aria-live="polite"></div>' + (hasKey ? button(p ? 'Write it again' : 'Write my report', p ? 'btn-ghost' : 'btn') : '<div class="row"><a class="btn-ghost" href="#ai">Add an AI key' + (p ? ' to write it again' : ' to get a report') + '</a></div>');
+    return h + '</section>';
+  }
+
   function verdict(r) {
     if (r.bench_total_pct === null) return 'Your data has no index fund prices for these years, so there’s nothing to compare with.';
     const gap = r.final - r.bench_final;
@@ -81,7 +110,7 @@
   }
 
   async function result(id) {
-    const t = await Api.call('GET', '/tests/' + encodeURIComponent(id)), r = t.result, c = r.curve;
+    const t = await Api.call('GET', '/tests/' + encodeURIComponent(id)), r = t.result, c = r.curve, hasKey = !!(await AiKey.get());
     const A = c.dates.map((d, i) => ({ date: d, pct: (c.strategy[i] / r.cash - 1) * 100 }));
     const B = c.bench ? c.dates.map((d, i) => ({ date: d, pct: (c.bench[i] / r.cash - 1) * 100 })) : A.map((a) => ({ date: a.date, pct: 0 }));
     const box = (l, v, s) => '<div class="kpi"><span class="eyebrow">' + l + '</span><span class="kpi-val">' + v + '</span><span class="small muted">' + s + '</span></div>';
@@ -95,7 +124,7 @@
       '<div class="tip"><b>' + dollars(r.cash) + ' became ' + dollars(r.final) + '.</b> ' + verdict(r) + '</div>' +
       '<div class="kpis">' + box('Each year, on average', pct(r.cagr_pct), 'index fund ' + (r.bench_cagr_pct === null ? '–' : pct(r.bench_cagr_pct))) + box('Worst fall', pct(r.worst_fall_pct), 'index fund ' + (r.bench_worst_fall_pct === null ? '–' : pct(r.bench_worst_fall_pct))) +
       box('Winning trades', r.win_rate_pct === null ? '–' : r.win_rate_pct + '%', 'of ' + r.sells.toLocaleString('en-AU') + ' finished') + box('Brokerage paid', dollars(r.brokerage), r.trades.toLocaleString('en-AU') + ' buys and sells') + '</div>' +
-      '<div class="workspace"><div class="stack"><section class="card"><h2 class="panel-title">Your test compared with an index fund</h2><div class="legend" style="margin-bottom:6px"><span><i class="key-solid"></i>Your test</span>' + (c.bench ? '<span><i class="key-dash"></i>ASX 200 index fund (STW), with dividends</span>' : '') + '</div><div class="chart">' + UI.perfChart(A, B) + '</div></section>' +
+      '<div class="workspace"><div class="stack"><section class="card"><h2 class="panel-title">Your test compared with an index fund</h2><div class="legend" style="margin-bottom:6px"><span><i class="key-solid"></i>Your test</span>' + (c.bench ? '<span><i class="key-dash"></i>ASX 200 index fund (STW), with dividends</span>' : '') + '</div><div class="chart">' + UI.perfChart(A, B) + '</div></section>' + reportCard(t, hasKey) +
       '<section class="card table-card"><div class="section-title"><h2>Trades</h2><span class="small muted">' + (r.sells > r.trade_list.length ? 'latest ' + r.trade_list.length + ' of ' + r.sells.toLocaleString('en-AU') : r.sells + ' finished') + '</span></div><div class="scroll-x trades"><table class="tbl-min"><thead><tr><th>Share</th><th>Bought</th><th>Sold</th><th class="num">Spent</th><th class="num">Got back</th><th class="num">Result</th><th>Why it sold</th></tr></thead><tbody>' +
       (r.trade_list.map((x) => '<tr><td>' + UI.symbol(x.code) + '</td><td>' + fdate(x.bought) + '</td><td>' + fdate(x.sold) + '</td><td class="num">' + dollars(x.spent) + '</td><td class="num">' + dollars(x.got) + '</td><td class="num ' + cls(x.pct) + '">' + pct(x.pct) + '</td><td class="small muted">' + WHY[x.why] + '</td></tr>').join('') || '<tr><td colspan="7" class="muted">It never finished a trade.</td></tr>') + '</tbody></table></div></section></div>' +
       '<div class="stack"><section class="card"><h2 class="panel-title">The rule</h2><p class="small">' + esc(words(t.rule)) + '</p><div class="row"><button class="btn-ghost" type="button" data-edit="1">Change it and run again</button></div></section>' +
@@ -122,6 +151,19 @@
   }
 
   document.addEventListener('input', (e) => { const f = e.target.closest('#rule-form'); if (f) showParts(f); });
+  document.addEventListener('submit', async (e) => {
+    if (e.target.id !== 'idea-form') return;
+    e.preventDefault();
+    const btn = e.target.querySelector('button'), msg = document.querySelector('#idea-msg'), text = document.querySelector('#idea').value.trim();
+    btn.disabled = true; idea = text; msg.innerHTML = '<p class="small muted">Working out the settings…</p>';
+    try {
+      const d = await AiKey.call('/ai-rule', { idea: text });
+      if (!btn.isConnected) return;   // they've moved to another page
+      drafted = d;
+      if (d.can_test) { draft = d.rule; draftName = d.name; }
+      await root.Lab.route();
+    } catch (err) { btn.disabled = false; msg.innerHTML = '<div class="alert">' + esc(err.message) + '</div>'; }
+  });
   document.addEventListener('submit', (e) => {
     if (e.target.id !== 'rule-form') return;
     e.preventDefault();
@@ -132,7 +174,16 @@
   document.addEventListener('click', async (e) => {
     const b = e.target.closest('button, a');
     if (!b) return;
-    if (b.dataset.blank) { draft = null; draftName = ''; }
+    if (b.dataset.blank) { draft = null; draftName = ''; idea = ''; drafted = null; }
+    if (b.dataset.suggest || b.dataset.edit) { idea = ''; drafted = null; }
+    if (b.dataset.report) {
+      const msg = document.querySelector('#report-msg');
+      b.disabled = true; msg.innerHTML = '<p class="small muted">Writing your report. This can take a minute or two…</p>';
+      try {
+        await AiKey.call('/tests/' + b.dataset.report + '/report');
+        if (b.isConnected) await root.Lab.route();
+      } catch (err) { b.disabled = false; msg.innerHTML = '<div class="alert">' + esc(err.message) + '</div>'; }
+    }
     if (b.dataset.suggest) { const s = suggested.find((x) => x.key === b.dataset.suggest); draft = s.rule; draftName = s.title; location.hash = 'test-new'; }
     if (b.dataset.edit) { draft = current.rule; draftName = current.name; location.hash = 'test-new'; }
     if (b.dataset.check) run(Object.assign({}, current.rule, { codes: (current.rule.codes || []).join(',') }), current.name, 'check', b);
