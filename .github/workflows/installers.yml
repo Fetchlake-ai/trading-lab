@@ -29,7 +29,7 @@ jobs:
         run: |
           python packaging/update_test.py make
           pyinstaller --noconfirm --log-level WARN packaging/lab.spec & a=$!
-          (cd ../old && pyinstaller --noconfirm --log-level WARN packaging/lab.spec) & b=$!
+          (cd ../old && PYINSTALLER_CONFIG_DIR="$PWD/cache" pyinstaller --noconfirm --log-level WARN packaging/lab.spec) & b=$!
           wait $a && wait $b
       - name: Make the Windows installer, then install the old version
         if: runner.os == 'Windows'
