@@ -1,7 +1,7 @@
 // Start-up: set up this browser's data, then show the page for the address.
 (function (root) {
   'use strict';
-  const { Api, Store, Views, F, Prices, Demo, History, Tests, Practice, Help } = root.Lab;
+  const { Api, Store, Views, F, Prices, Demo, History, Tests, Practice, Help, Terms } = root.Lab;
   const $ = (s) => document.querySelector(s);
   const ctx = { owner: 'local', today: F.sydneyToday(), source: 'demo', prices: {}, priceNote: null };
 
@@ -59,6 +59,7 @@
       else if (h.startsWith('test-')) { html = await Tests.result(h.slice(5)); key = 'backtest'; }
       else if (h === 'ai') html = await Help.ai();
       else if (h === 'help') html = await Help.help();
+      else if (h === 'terms') { html = await Terms.page(); key = null; }
       else if (h === 'connect') html = await Views.connect(ctx);
       else if (Views.LOCKED.has(h) && ctx.source === 'demo') html = Views.locked();
       else if (h === 'practice') html = await Practice.page();
@@ -76,7 +77,8 @@
   }
   root.Lab.route = route; // so a page can redraw itself
 
-  function showNotice() {
+  async function showNotice() {
+    $('#n-terms').innerHTML = (await Terms.load()).html;
     const n = $('#notice'), ok = $('#n-ok'), go = $('#n-go');
     ok.checked = false; go.disabled = true; n.hidden = false; ok.focus();
   }
@@ -124,7 +126,7 @@
       }
     });
     $('#n-ok').addEventListener('change', (e) => { $('#n-go').disabled = !e.target.checked; });
-    $('#n-go').addEventListener('click', async () => { $('#notice').hidden = true; await Store.setSetting(ctx.owner, 'notice_ok', true); });
+    $('#n-go').addEventListener('click', async () => { $('#notice').hidden = true; await Store.setSetting(ctx.owner, 'terms_agreed', (await Terms.load()).version); });
     window.addEventListener('hashchange', () => { route(); window.scrollTo({ top: 0 }); });
   }
 
@@ -142,7 +144,7 @@
     wire();
     $('#tape').innerHTML = await Views.tape(ctx);
     await route();
-    if (!(await Store.getSetting(ctx.owner, 'notice_ok', false))) showNotice();
+    if ((await Store.getSetting(ctx.owner, 'terms_agreed', null)) !== (await Terms.load()).version) await showNotice();
   }
 
   start().then(Help.notice);

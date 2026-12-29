@@ -143,3 +143,10 @@ def test_deleting_prices_keeps_saved_tests(lab):
     client.post("/api/tests/run", json={"rule": rule, "name": "x", "period": "practice"})
     assert client.post("/api/data/delete").status_code == 200
     assert client.get("/api/data").json()["ready"] is False and len(client.get("/api/tests").json()["saved"]) == 1
+
+
+def test_terms_say_what_matters():
+    text = client.get("/terms.txt").text
+    for needed in ("Last updated: ", "doesn't charge for the Lab", "comes without any real share prices", "affiliate links", "Not financial advice"):
+        assert needed in text
+    assert text.isascii()   # the Windows installer shows this file too

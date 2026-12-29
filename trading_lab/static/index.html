@@ -44,7 +44,7 @@
       <div class="view" id="view"><p class="loading">Loading…</p></div>
       <footer class="footer">
         <p><b>Simulated research only. Not financial advice.</b> Fetchlake Trading Lab is a quantitative research tool. It does not recommend any shares, strategies or financial products. Past performance is not a reliable indicator of future performance.</p>
-        <a href="#data">Your data and privacy</a>
+        <span class="foot-links"><a href="#terms">Terms of use</a><a href="#data">Your data and privacy</a></span>
       </footer>
     </main>
   </div>
@@ -57,7 +57,9 @@
     <p><b>Fetchlake Trading Lab is a quantitative research tool, not financial advice.</b> All trading is simulated. Fetchlake does not recommend any shares, strategies or financial products, and does not consider your personal circumstances.</p>
     <p class="muted">Experiments and results describe how a strategy performed on historical or simulated data. Past performance is not a reliable indicator of future performance.</p>
     <div class="tip">You'll see a preview with <b>made-up prices</b> first. To use the Lab, connect your own EODHD APIs account. The guide shows you how.</div>
-    <label class="check" for="n-ok"><input type="checkbox" id="n-ok"> I understand that this is a research tool, all trading is simulated, and nothing here is financial advice or a recommendation to buy or sell.</label>
+    <h2 class="panel-title">Terms of use</h2>
+    <div class="terms-box" id="n-terms" tabindex="0" role="region" aria-label="Terms of use"></div>
+    <label class="check" for="n-ok"><input type="checkbox" id="n-ok"> I agree to the terms of use. I understand that this is a research tool, all trading is simulated, and nothing here is financial advice or a recommendation to buy or sell.</label>
     <div class="row"><button class="btn" type="button" id="n-go" disabled>Open the Lab</button></div>
   </div>
 </div>
@@ -75,6 +77,7 @@
 <script src="js/tests.js"></script>
 <script src="js/practice.js"></script>
 <script src="js/help.js"></script>
+<script src="js/terms.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

@@ -385,3 +385,10 @@ th.num, td.num { text-align: right; }
 td.wrap { white-space: normal; min-width: 140px; }
 .notes-text { white-space: pre-line; }
 .card > ul + .row { margin-top: 14px; }
+
+/* Terms of use */
+.terms-box { max-height: 210px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; padding: 4px 14px 12px; }
+.terms h2, .terms-box h2 { font-size: 14px; text-transform: none; letter-spacing: 0; color: var(--ink); margin: 16px 0 4px; }
+.terms p, .terms ul, .terms-box p, .terms-box ul { font-size: 13.5px; line-height: 1.55; margin: 0 0 6px; }
+.terms { max-width: 760px; }
+.foot-links { display: flex; gap: 16px; }

@@ -55,6 +55,10 @@ The **Claude or Codex** page adds the Lab to the settings of Claude Desktop, or 
 - The Lab contacts EODHD APIs, Google Fonts, jsDelivr (for the Dexie library) and GitHub (to check for updates).
 - There is no login, so the Lab only answers to your own computer. Don't put it on the internet.
 
+## Terms
+
+The Lab is free and comes with no share price data. You connect your own account with a data provider, and follow their terms. Read the full [terms of use](trading_lab/static/terms.txt).
+
 ## For developers
 
 You need Python 3.12 or newer.

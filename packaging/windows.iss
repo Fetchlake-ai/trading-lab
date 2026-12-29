@@ -8,6 +8,7 @@ DefaultDirName={localappdata}\Programs\Fetchlake Trading Lab
 DisableProgramGroupPage=yes
 DisableDirPage=yes
 PrivilegesRequired=lowest
+LicenseFile=..\trading_lab\static\terms.txt
 InfoBeforeFile=before.txt
 OutputDir=..\dist
 OutputBaseFilename=Fetchlake-Trading-Lab-Setup

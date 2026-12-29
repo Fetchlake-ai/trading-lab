@@ -1,0 +1,36 @@
+Fetchlake Trading Lab: Terms of use
+Last updated: 29 December 2026
+
+1. What the Lab is
+The Lab is free software from Fetchlake for testing share-trading ideas with pretend money. It runs on your own computer. Fetchlake doesn't charge for the Lab.
+
+2. No share price data is included
+- The Lab comes without any real share prices. The only prices in it are made up, to show how it works.
+- Fetchlake doesn't sell, supply, share or give access to EODHD APIs' data, or anyone else's.
+- To use real prices, you connect your own account with a data provider. Prices go straight from the provider to your computer. Fetchlake never receives them, or your key.
+
+3. Your data provider
+- The Lab is set up to work with EODHD APIs. Its code is open, so you can change it to use another source.
+- Your account is an agreement between you and the provider. You pay them, and you must follow their terms.
+- EODHD APIs' personal plans are for your own private use. Don't share your key, their data, or results that contain their data, unless they allow it. If you use the Lab for business, check which plan you need with them.
+- EODHD APIs is a separate company. It doesn't run the Lab and isn't responsible for it.
+
+4. Affiliate links
+Links to EODHD APIs in the Lab are affiliate links. Fetchlake may earn a commission if you sign up or subscribe through them.
+
+5. Not financial advice
+- The Lab is a research tool. Nothing in it is financial advice, or a recommendation to buy, sell or hold anything.
+- It doesn't consider your goals, finances or needs. Think about getting advice from a licensed financial adviser before you invest.
+- All trades are simulated. Past performance is not a reliable indicator of future performance.
+
+6. Mistakes can happen
+Prices, tidying, tests and AI answers can be wrong or incomplete. Check anything important yourself. The Lab is provided as it is, and we don't promise that it will always work or be free of errors.
+
+7. Claude, Codex and other AI apps
+If you connect an AI app, it can read your test results and practice account through your own account with that company. Their terms apply.
+
+8. Your rights
+Nothing in these terms takes away rights you have under Australian Consumer Law, or any other law that can't be excluded. The code itself is covered by the MIT licence that comes with it.
+
+9. Changes
+If these terms change, the Lab will show you the new ones and ask you to agree again.
