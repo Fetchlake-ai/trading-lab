@@ -1,0 +1,133 @@
+// Start-up: set up this browser's data, then show the page for the address.
+(function (root) {
+  'use strict';
+  const { Api, Store, Views, F, Prices, Demo } = root.Lab;
+  const $ = (s) => document.querySelector(s);
+  const ctx = { owner: 'local', today: F.sydneyToday(), source: 'demo', prices: {}, priceNote: null };
+
+  function gate(title, body, buttons) {
+    document.body.innerHTML = '<div class="gate"><section class="card gate-card">' +
+      '<div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 3 8-9"/><path d="M15 6h5v5"/></svg></span><span class="brand-text"><span class="brand-top">Fetchlake</span><span class="brand-name">Trading Lab</span></span></div>' +
+      '<h1>' + title + '</h1>' + body + (buttons ? '<div class="row">' + buttons + '</div>' : '') +
+      '<p class="nfa">Simulated research only. Not financial advice.</p></section></div>';
+  }
+
+  function renderChrome() {
+    $('#data-badge').innerHTML = ctx.source === 'demo'
+      ? '<a class="badge-demo" href="#connect">' + Prices.LABEL.demo + '</a>'
+      : '<a class="badge-real" href="#connect"><span class="dot ok"></span>' + Prices.LABEL[ctx.source] + '</a>';
+    $('#saved').innerHTML = '<span class="dot off"></span>Saved in this browser';
+  }
+
+  // Loads today's prices for everything the example experiments and the market strip need.
+  async function refreshPrices() {
+    ctx.source = await Prices.sourceFor(ctx.owner);
+    ctx.priceNote = null;
+    if (ctx.source === 'demo') { ctx.prices = {}; return; }
+    $('#view').innerHTML = '<p class="loading">Loading real prices…</p>';
+    const res = await Prices.load(ctx, Demo.neededCodes());
+    ctx.prices = res.prices;
+    const notes = [];
+    if (res.missing.length) notes.push('Couldn’t get prices for ' + res.missing.join(', ') + ', so experiments using them show made-up prices for now.');
+    if (res.message) notes.push(res.message);
+    ctx.priceNote = notes.join(' ') || null;
+  }
+
+  async function switchSource(source) {
+    await Store.setSetting(ctx.owner, 'provider', source);
+    await refreshPrices();
+    renderChrome();
+    $('#tape').innerHTML = await Views.tape(ctx);
+    await route();
+  }
+
+  function setActive(key) {
+    document.querySelectorAll('[data-nav]').forEach((a) => a.toggleAttribute('aria-current', a.dataset.nav === key));
+  }
+
+  let routing = 0;
+  async function route() {
+    const mine = ++routing;
+    const h = (location.hash || '#experiments').slice(1);
+    let key = h, html;
+    try {
+      if (h.startsWith('exp-')) { html = await Views.experiment(ctx, h.slice(4)); key = 'experiments'; }
+      else if (h === 'data') html = Views.data();
+      else if (h === 'connect') html = await Views.connect(ctx);
+      else if (Views.PAGES[h]) html = Views.PAGES[h](ctx);
+      else { html = await Views.experiments(ctx); key = 'experiments'; }
+    } catch (e) {
+      console.error(e);
+      html = '<div class="alert">This page couldn’t load: ' + F.esc(e.message || e) + '. Reload to try again.</div>';
+    }
+    if (mine !== routing) return; // a newer click won
+    $('#view').innerHTML = html;
+    setActive(key);
+  }
+
+  function showNotice() {
+    const n = $('#notice'), ok = $('#n-ok'), go = $('#n-go');
+    ok.checked = false; go.disabled = true; n.hidden = false; ok.focus();
+  }
+
+  function wire() {
+    document.addEventListener('click', async (e) => {
+      const t = e.target.closest('button, a');
+      if (!t) return;
+      if (t.dataset.range) { Views.setRange(t.dataset.range); route(); }
+      if (t.dataset.source) { t.disabled = true; await switchSource(t.dataset.source); }
+      if (t.id === 'eodhd-remove') {
+        await Store.db.settings.delete([ctx.owner, 'eodhd_key']);
+        await Prices.forget('eodhd');
+        await switchSource('demo');
+      }
+    });
+    document.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (e.target.id === 'eodhd-form') {
+        const key = $('#eodhd-key').value.trim(), msg = $('#key-msg'), btn = e.target.querySelector('button');
+        if (!key) return;
+        btn.disabled = true; msg.innerHTML = '<p class="small muted">Checking with EODHD…</p>';
+        try {
+          const r = await Api.call('POST', '/eodhd/check', { 'X-EODHD-Key': key });
+          if (!r.ok) { msg.innerHTML = '<div class="alert">EODHD didn’t accept that key. Check you copied all of it from your EODHD dashboard.</div>'; btn.disabled = false; return; }
+          await Store.setSetting(ctx.owner, 'eodhd_key', key);
+          await Prices.forget('eodhd');
+          await switchSource('eodhd');
+          const f = $('#flash'); if (f) f.innerHTML = '<div class="flash">Connected ✓ EODHD accepted your key. The example experiments now use real prices.</div>';
+        } catch (err) {
+          msg.innerHTML = '<div class="alert">' + F.esc(err.message) + '</div>'; btn.disabled = false;
+        }
+        return;
+      }
+      if (e.target.id === 'note-form') {
+        const v = $('#note-in').value.trim();
+        if (!v) return;
+        await Store.addNote(e.target.dataset.exp, v);
+        route();
+      }
+    });
+    $('#n-ok').addEventListener('change', (e) => { $('#n-go').disabled = !e.target.checked; });
+    $('#n-go').addEventListener('click', async () => { $('#notice').hidden = true; await Store.setSetting(ctx.owner, 'notice_ok', true); });
+    window.addEventListener('hashchange', () => { route(); window.scrollTo({ top: 0 }); });
+  }
+
+  async function start() {
+    try {
+      await Store.ensureDemoPrices(ctx.today);
+      await Store.ensureDemoExperiments(ctx.owner);
+    } catch (e) {
+      console.error(e);
+      return gate('This browser can’t save the Lab’s data', '<p>The Lab keeps your experiments in this browser’s storage, and the browser refused. Private or incognito windows often block it. Try a normal window.</p>', '<a class="btn" href="">Try again</a>');
+    }
+    $('#app').hidden = false;
+    await refreshPrices();
+    renderChrome();
+    wire();
+    $('#tape').innerHTML = await Views.tape(ctx);
+    await route();
+    if (!(await Store.getSetting(ctx.owner, 'notice_ok', false))) showNotice();
+  }
+
+  start();
+})(this);

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fetchlake Trading Lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232f6fed' stroke-width='2.4'%3E%3Cpath d='M3 17l5-5 4 3 8-9M15 6h5v5'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/lab.css">
+<script src="https://cdn.jsdelivr.net/npm/dexie@4.0.8/dist/dexie.min.js"></script>
+</head>
+<body>
+<div class="layout" id="app" hidden>
+  <nav class="sidebar" aria-label="Main menu">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 3 8-9"/><path d="M15 6h5v5"/></svg></span>
+      <span class="brand-text"><span class="brand-top">Fetchlake</span><span class="brand-name">Trading Lab</span></span>
+    </div>
+    <span class="nav-label">Lab</span>
+    <a class="nav-item" href="#experiments" data-nav="experiments"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>My experiments</a>
+    <a class="nav-item" href="#new" data-nav="new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New experiment</a>
+    <a class="nav-item" href="#practice" data-nav="practice"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Practice account</a>
+    <a class="nav-item" href="#watchlists" data-nav="watchlists"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Watchlists</a>
+    <a class="nav-item" href="#history" data-nav="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Trade history</a>
+    <a class="nav-item" href="#backtest" data-nav="backtest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 006 21h12a1.7 1.7 0 001.5-2.5L14 9V3"/></svg>Backtesting</a>
+    <span class="nav-label">Setup</span>
+    <a class="nav-item" href="#connect" data-nav="connect"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>Connect your data</a>
+    <a class="nav-item" href="#data" data-nav="data"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Your data</a>
+  </nav>
+
+  <div class="main-col">
+    <header class="header">
+      <div class="topbar">
+        <div id="data-badge"></div>
+        <div class="row"><a class="backup" id="saved" href="#data"></a></div>
+      </div>
+      <div class="tape" id="tape" aria-label="Market summary, end of day"></div>
+    </header>
+    <main>
+      <div class="view" id="view"><p class="loading">Loading…</p></div>
+      <footer class="footer">
+        <p><b>Simulated research only. Not financial advice.</b> Fetchlake Trading Lab is a quantitative research tool. It does not recommend any shares, strategies or financial products. Past performance is not a reliable indicator of future performance.</p>
+        <a href="#data">Your data and privacy</a>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<div class="overlay" id="notice" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="notice-title">
+    <span class="eyebrow">Before you start</span>
+    <h1 id="notice-title">Research only, not financial advice</h1>
+    <p><b>Fetchlake Trading Lab is a quantitative research tool, not financial advice.</b> All trading is simulated. Fetchlake does not recommend any shares, strategies or financial products, and does not consider your personal circumstances.</p>
+    <p class="muted">Experiments and results describe how a strategy performed on historical or simulated data. Past performance is not a reliable indicator of future performance.</p>
+    <div class="tip">You'll start with 4 demo experiments that use <b>made-up prices</b>. Connect your own EODHD key when you want real prices.</div>
+    <label class="check" for="n-ok"><input type="checkbox" id="n-ok"> I understand that this is a research tool, all trading is simulated, and nothing here is advice.</label>
+    <div class="row"><button class="btn" type="button" id="n-go" disabled>Open the Lab</button></div>
+  </div>
+</div>
+
+
+<script src="js/format.js"></script>
+<script src="js/demo.js"></script>
+<script src="js/portfolio.js"></script>
+<script src="js/store.js"></script>
+<script src="js/api.js"></script>
+<script src="js/prices.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/views.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
