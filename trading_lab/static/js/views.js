@@ -125,7 +125,7 @@
       '<tr><td><b>Free</b></td><td>Try it out. 1 year of prices and 20 requests a day.</td></tr>' +
       '<tr><td><b>EOD Historical Data: All World</b></td><td>Full price history, including companies that have left the ASX. You need this plan to test ideas.</td></tr></tbody></table></div>' +
       '<p class="small">' + '<a href="' + esc(cfg.eodhdPricingUrl) + '" rel="noopener" target="_blank">See current prices on EODHD APIs</a>' + '. It’s a monthly subscription paid to EODHD APIs, not to Fetchlake.</p>';
-    const personal = '<p class="small muted">EODHD APIs’ personal plans are for your own use. Don’t share your key, or post prices or charts from the Lab, without asking EODHD APIs first.</p>';
+    const personal = '<p class="small muted">EODHD APIs’ personal plans are for your own use. Never share your key. To share prices, charts or results from the Lab, you need a commercial licence from EODHD APIs.</p>';
     if (key) {
       return '<div class="page-head"><div><h1>Your EODHD APIs connection</h1></div></div><div id="flash"></div>' +
         '<section class="card guide-card"><div class="row"><span class="badge-real"><span class="dot ok"></span>Connected</span><span class="small">Key <span class="mono">••••' + esc(key.slice(-4)) + '</span></span></div>' +

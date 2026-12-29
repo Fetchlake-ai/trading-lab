@@ -51,7 +51,7 @@ The **Claude or Codex** page adds the Lab to the settings of Claude Desktop, or 
 ## Your data
 
 - Your EODHD APIs key, experiments and notes are saved in your browser. The price history and test results are in a database file on your computer. Fetchlake can't see any of it.
-- EODHD APIs' personal plans are for your own use, so don't share your key, or post prices, charts or results, without asking EODHD APIs first.
+- EODHD APIs' personal plans are for your own use, so never share your key. To share prices, charts or results, you need a commercial licence from EODHD APIs.
 - The Lab contacts EODHD APIs, Google Fonts, jsDelivr (for the Dexie library) and GitHub (to check for updates).
 - There is no login, so the Lab only answers to your own computer. Don't put it on the internet.
 

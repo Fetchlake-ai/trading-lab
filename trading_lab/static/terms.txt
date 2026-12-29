@@ -12,7 +12,7 @@ The Lab is free software from Fetchlake for testing share-trading ideas with pre
 3. Your data provider
 - The Lab is set up to work with EODHD APIs. Its code is open, so you can change it to use another source.
 - Your account is an agreement between you and the provider. You pay them, and you must follow their terms.
-- EODHD APIs' personal plans are for your own private use. Don't share your key, their data, or results that contain their data, unless they allow it. If you use the Lab for business, check which plan you need with them.
+- EODHD APIs' personal plans are for your own private use. Never share your key. Don't share their data, or results that contain it, unless you have bought a commercial licence from them that allows it. If you use the Lab for business, check which plan you need with them.
 - EODHD APIs is a separate company. It doesn't run the Lab and isn't responsible for it.
 
 4. Affiliate links
