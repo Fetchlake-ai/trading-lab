@@ -34,7 +34,8 @@ The Lab walks you through the rest: connecting your account, downloading the pri
 | Feature | Status |
 |---|---|
 | Looking around with made-up prices, and 4 example experiments | Works |
-| Updating from inside the Lab (Windows and Mac) | Works |
+| Updating from inside the Lab on Windows | Works |
+| Updating from inside the Lab on a Mac | Needs testers. It passes our build test, but hasn't been tried from the public download page |
 | Connecting EODHD APIs and downloading the price history | Needs testers |
 | Optional tidying of price mistakes, with notes on every rule | Needs testers |
 | Creating experiments: your question, hypothesis, rule and benchmark, with a history of every version | Needs testers |
