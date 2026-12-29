@@ -49,7 +49,8 @@ def connect() -> duckdb.DuckDBPyConnection:
     with _lock:
         if _db is None:
             folder().mkdir(parents=True, exist_ok=True)
-            _db = duckdb.connect(str(file()))
+            # Kept low so an 8 GB laptop copes; bigger jobs spill to a temporary folder beside the file.
+            _db = duckdb.connect(str(file()), config={"memory_limit": "1500MB"})
             _db.execute(SCHEMA)
         return _db.cursor()
 

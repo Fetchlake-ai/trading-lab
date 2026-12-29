@@ -143,6 +143,7 @@ def run(kind):
 def test_download_then_ready(con, pretend):
     s = run("download")
     assert s["ready"] and not s["error"] and s["companies"] == s["saved"] == 4 and s["as_of"] == DAYS[59].isoformat()
+    database.close()   # Windows won't read a file that's open
     assert b"KEY-not-saved" not in database.file().read_bytes()
 
 
