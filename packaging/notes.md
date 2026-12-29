@@ -3,3 +3,4 @@
 - Compare with the ASX 200 index fund, a share you choose, or the same rule buying random shares
 - Claude Desktop, Codex and ChatGPT desktop can read your experiments and help you create one
 - The terms of use now say what AI companies receive from an experiment, so the Lab will ask you to agree again
+- Updating on Windows is more reliable: the installer waits until the Lab's files are free before it opens the new version
