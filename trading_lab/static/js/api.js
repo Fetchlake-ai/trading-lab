@@ -2,9 +2,10 @@
 (function (root) {
   'use strict';
   const cfg = {
-    // Fetchlake's affiliate links. While affiliate is true, the page says Fetchlake may earn a commission.
+    // Fetchlake's affiliate link, exactly as EODHD APIs gave it. Every use needs the disclosure right beside it.
     eodhdUrl: 'https://eodhd.com?via=fetchlake',
-    eodhdPricingUrl: 'https://eodhd.com/pricing?via=fetchlake',
+    disclosure: 'Ad · Affiliate link: Fetchlake may earn a commission if you buy a subscription through this link. You sign up and pay EODHD APIs directly.',
+    eodhdPricingUrl: 'https://eodhd.com/pricing',   // for information only, not an affiliate link
     affiliate: true,
     supportUrl: 'https://www.fetchlake.com/',
   };

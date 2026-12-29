@@ -6,7 +6,7 @@
 
 ## What you need
 
-- Your own EODHD APIs account, which is where the prices come from. Testing ideas needs their **EOD Historical Data: All World** plan. [Sign up at EODHD APIs](https://eodhd.com?via=fetchlake) (affiliate link: Fetchlake may earn a commission).
+- Your own EODHD APIs account, which is where the prices come from. Testing ideas needs their **EOD Historical Data: All World** plan. Ad · Affiliate link: Fetchlake may earn a commission if you buy a subscription through this link. You sign up and pay EODHD APIs directly. [Sign up with EODHD APIs](https://eodhd.com?via=fetchlake)
 - About 5 GB of free disk space.
 
 The Lab walks you through the rest: connecting your account, downloading the price history (once, usually 30 to 60 minutes) and running your first test.

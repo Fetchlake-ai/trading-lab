@@ -43,7 +43,7 @@
     }
     if (!key) return h + '<section class="card soon"><p>First connect your EODHD APIs account.</p><div class="row"><a class="btn" href="#connect">Show me how</a></div></section>';
     if (plan === 'free') return h + '<section class="card guide-card"><div class="warnbox"><b>The full history needs a paid EODHD APIs plan.</b> Your free plan has 1 year of prices and 20 requests a day. The plan to look for is <b>EOD Historical Data: All World</b>.</div>' +
-      '<div class="row"><a class="btn" href="' + esc(Api.cfg.eodhdPricingUrl) + '" rel="noopener sponsored" target="_blank">See plans on EODHD APIs</a><a class="btn-ghost" href="#connect">I’ve upgraded</a></div><p class="small muted">This is an affiliate link: Fetchlake may earn a commission if you subscribe.</p></section>';
+      '<p class="small muted">' + esc(Api.cfg.disclosure) + '</p><div class="row"><a class="btn" href="' + esc(Api.cfg.eodhdUrl) + '" rel="noopener sponsored" target="_blank">See plans on EODHD APIs</a><a class="btn-ghost" href="#connect">I’ve upgraded</a></div></section>';
     return h + '<section class="card guide-card">' + (s.saved ? '<p><b>' + n(s.saved) + ' of ' + n(s.companies) + ' companies are saved.</b> Carry on where you left off.</p>' :
       '<ul class="plain"><li><b>Time:</b> usually 30 to 60 minutes, once. After that, getting the latest prices is quick.</li><li><b>Space:</b> allow 5 GB of free disk space.</li><li><b>EODHD APIs requests:</b> about 11,500 of the 100,000 you get each day.</li></ul>') +
       choice(s.mode, false) + '<div id="data-msg"></div><div class="row"><button class="btn" type="button" data-job="download">' + (s.saved ? 'Carry on' : 'Download price history') + '</button></div></section>';

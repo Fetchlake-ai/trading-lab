@@ -124,7 +124,7 @@
     const plans = '<div class="scroll-x"><table class="plans"><thead><tr><th>EODHD APIs plan</th><th>What you can do in the Lab</th></tr></thead><tbody>' +
       '<tr><td><b>Free</b></td><td>Try it out. 1 year of prices and 20 requests a day.</td></tr>' +
       '<tr><td><b>EOD Historical Data: All World</b></td><td>Full price history, including companies that have left the ASX. You need this plan to test ideas.</td></tr></tbody></table></div>' +
-      '<p class="small">' + link(cfg.eodhdPricingUrl, 'See current prices on EODHD APIs') + '. It’s a monthly subscription paid to EODHD APIs, not to Fetchlake.</p>';
+      '<p class="small">' + '<a href="' + esc(cfg.eodhdPricingUrl) + '" rel="noopener" target="_blank">See current prices on EODHD APIs</a>' + '. It’s a monthly subscription paid to EODHD APIs, not to Fetchlake.</p>';
     const personal = '<p class="small muted">EODHD APIs’ personal plans are for your own use. Don’t share your key, or post prices or charts from the Lab, without asking EODHD APIs first.</p>';
     if (key) {
       return '<div class="page-head"><div><h1>Your EODHD APIs connection</h1></div></div><div id="flash"></div>' +
@@ -135,8 +135,7 @@
     }
     return '<div class="page-head"><div><h1>Connect EODHD APIs</h1><p class="sub">EODHD APIs is a company that sells share price data. The Lab gets its real prices from your own EODHD APIs account.</p></div></div>' +
       '<section class="card guide-card"><ol class="guide">' +
-      step(1, 'Create your EODHD APIs account', '<p>This opens their website in a new tab. Choose <b>Sign up</b> there, then come back here.</p>' + link(cfg.eodhdUrl, 'Go to EODHD APIs', 'btn') +
-        (cfg.affiliate ? '<p class="small muted">This is an affiliate link: Fetchlake may earn a commission if you sign up.</p>' : '')) +
+      step(1, 'Create your EODHD APIs account', '<p>This opens their website in a new tab. Choose <b>Sign up</b> there, then come back here.</p>' + (cfg.affiliate ? '<p class="small muted">' + esc(cfg.disclosure) + '</p>' : '') + link(cfg.eodhdUrl, 'Sign up with EODHD APIs', 'btn')) +
       step(2, 'Choose a plan', plans) +
       step(3, 'Copy your API token', '<p>An API token, also called an API key, is a long password that lets the Lab get prices for you. EODHD APIs shows it on your dashboard and also emails it to you.</p>') +
       step(4, 'Paste it here', '<form class="field" id="eodhd-form"><label for="eodhd-key">Your API token</label><div class="key-row"><input id="eodhd-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste it here"><button class="btn" type="submit">Test and connect</button></div></form><div id="key-msg"></div>' +
