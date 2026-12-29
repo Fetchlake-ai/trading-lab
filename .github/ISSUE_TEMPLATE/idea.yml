@@ -1,5 +1,5 @@
 name: Idea or feedback
-description: Suggest something, or tell us what confused you
+description: "Suggest something, or tell us what confused you"
 labels: [enhancement]
 body:
   - type: markdown
@@ -7,5 +7,5 @@ body:
       value: "**This is public.** Don't include your EODHD APIs key, or prices, results or screenshots that show EODHD APIs' data."
   - type: textarea
     id: idea
-    attributes: {label: What would make the Lab better?}
+    attributes: {label: "What would make the Lab better?"}
     validations: {required: true}

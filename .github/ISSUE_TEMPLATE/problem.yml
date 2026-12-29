@@ -1,5 +1,5 @@
 name: Something went wrong
-description: Tell us about a problem, or a place where you got stuck
+description: "Tell us about a problem, or a place where you got stuck"
 labels: [bug]
 body:
   - type: markdown
@@ -7,7 +7,7 @@ body:
       value: "**This is public.** Don't include your EODHD APIs key, or prices, results or screenshots that show EODHD APIs' data."
   - type: textarea
     id: what
-    attributes: {label: What happened?, description: What were you trying to do, and what did you see?}
+    attributes: {label: "What happened?", description: "What were you trying to do, and what did you see?"}
     validations: {required: true}
   - type: dropdown
     id: computer
