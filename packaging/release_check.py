@@ -8,6 +8,7 @@ import os
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 
 import duckdb
@@ -16,6 +17,7 @@ from update_test import call, wait_for
 from trading_lab import __version__, database
 
 ROWS = 100_000
+RESULT = '{"total_pct": 1, "bench_total_pct": 2, "worst_fall_pct": -3, "mode": "clean"}'   # what the list of tests shows
 
 
 def close():
@@ -26,10 +28,11 @@ def close():
 def add(app):
     subprocess.Popen([app])
     wait_for(os.environ["OLD_VERSION"], 90)
+    call("/api/data", timeout=60)   # the Lab makes its database when a page first needs it
     close()
     with duckdb.connect(str(database.file())) as con:
         con.execute(f"INSERT INTO prices_raw SELECT 'TST.AU', DATE '2005-01-01' + CAST(i % 7000 AS INTEGER), 1, 1, 1, 1, 1, i FROM range({ROWS}) t(i)")
-        con.execute("INSERT INTO tests (id, name, rule, rule_key, period, result) VALUES (nextval('test_ids'), 'Kept?', '{}', 'x', 'practice', '{}')")
+        con.execute("INSERT INTO tests (id, name, rule, rule_key, period, result) VALUES (nextval('test_ids'), 'Kept?', '{}', 'x', 'practice', ?)", [RESULT])
         con.execute("INSERT OR REPLACE INTO settings VALUES ('patch_check', 'yes')")
 
 
@@ -46,6 +49,8 @@ def check_kept():
 def kept(app):
     subprocess.Popen([app])
     wait_for(__version__, 90)
+    call("/api/data", timeout=60)
+    assert "Kept?" in str(call("/api/tests", timeout=60)), "The new version doesn't list the old test."
     close()
     check_kept()
 
@@ -56,7 +61,10 @@ def button(app):
     key = os.environ["UPDATE_KEY"]
     assert call("/api/update?force=true")["needs_key"], "Expected updates to be private."
     r = urllib.request.Request("http://localhost:7200/api/update/key", method="POST", headers={"X-Lab": "1", "X-Update-Key": key})
-    urllib.request.urlopen(r, timeout=30).read()
+    try:
+        urllib.request.urlopen(r, timeout=30).read()
+    except urllib.error.HTTPError as e:
+        sys.exit(f"The key was refused: {e.read().decode()}")
     found = call("/api/update", timeout=30)
     assert found["can_install"] and found["latest"]["version"] == __version__, found
     print(call("/api/update/install", "POST", 300), flush=True)

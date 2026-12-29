@@ -128,7 +128,7 @@ def test_no_github_is_not_an_error(monkeypatch):
 
 # ---------- updates while the repository is private ----------
 
-GOOD = "github_pat_" + "a" * 40
+GOOD = "ghs_123_" + "a" * 400 + ".b-c.d_e"   # the longest kind GitHub makes, with dots and dashes
 
 
 @pytest.fixture

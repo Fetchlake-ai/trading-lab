@@ -58,7 +58,7 @@ def save_key(key: str):
     """Keep the key only if GitHub shows us the releases with it. An empty key removes the saved one."""
     con = database.connect()
     if key:
-        if not re.fullmatch(r"[A-Za-z0-9_]{20,300}", key):
+        if not re.fullmatch(r"[A-Za-z0-9_.\-]{20,2000}", key):   # GitHub's formats change, so this only catches a wrong paste
             raise UpdateError("That doesn’t look like a GitHub key. Copy it again from GitHub.")
         try:
             status = _ask(key).status_code
