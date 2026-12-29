@@ -27,6 +27,8 @@
   async function help() {
     const u = await Api.call('GET', '/update');
     const state = u.latest ? '<p><b>Version ' + esc(u.latest.version) + ' is ready.</b> You have ' + esc(u.current) + '.</p>' + (u.latest.notes ? '<div class="notes-text small">' + esc(u.latest.notes) + '</div>' : '') + button(u)
+      : u.needs_key ? '<p>You have version ' + esc(u.current) + '. <b>Updates are private while the Lab is being tested.</b> If you’re a tester, paste your update key here once.</p>' +
+        '<form id="update-key-form" class="field"><label for="update-key">Update key (a read-only GitHub key)</label><div class="key-row"><input id="update-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste it here"><button class="btn" type="submit">Check and save</button></div><div id="update-key-msg"></div><p class="small muted">It’s saved on this computer and sent only to GitHub.</p></form>'
       : '<p>You have version ' + esc(u.current) + '. ' + (u.checked ? 'It’s the latest.' : 'The Lab couldn’t check for a newer one just now.') + '</p><div class="row"><button class="btn-ghost" type="button" id="update-check">Check again</button></div>';
     return '<div class="narrow"><h1>Updates and help</h1><section class="card soon"><h2>Updates</h2><div id="update-box" class="stack">' + state + '</div></section>' +
       '<section class="card soon"><h2>Help</h2><p class="small">Found a problem, or have an idea? Tell us on GitHub. You need a free GitHub account, and what you post is public. Leave out your EODHD APIs key, and any prices, results or screenshots that show their data.</p><div class="row"><a class="btn-ghost" href="' + Api.cfg.reportUrl + '" target="_blank" rel="noopener">Report a problem</a><a class="btn-ghost" href="' + Api.cfg.supportUrl + '" target="_blank" rel="noopener">Go to fetchlake.com</a></div></section></div>';
@@ -56,6 +58,16 @@
     }
     box.innerHTML = '<div class="alert">The Lab hasn’t opened again yet. Open it from its icon. If it doesn’t start, download it again from the Fetchlake website. Your data is safe.</div>';
   }
+
+  document.addEventListener('submit', async (e) => {
+    if (e.target.id !== 'update-key-form') return;
+    e.preventDefault();
+    const key = $('#update-key').value.trim(), btn = e.target.querySelector('button');
+    if (!key) return;
+    btn.disabled = true;
+    try { await Api.call('POST', '/update/key', { 'X-Update-Key': key }); root.Lab.route(); }
+    catch (err) { btn.disabled = false; $('#update-key-msg').innerHTML = '<div class="alert">' + esc(err.message) + '</div>'; }
+  });
 
   document.addEventListener('click', async (e) => {
     const b = e.target.closest('button');

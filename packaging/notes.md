@@ -1,3 +1,4 @@
 - Describe an idea in your own words and the AI sets up the test for you to check
 - Get an AI report on any test result. Both need your own OpenAI or Claude API key, which you add on the AI setup page
 - If the Lab can't start, it now says why and keeps a log
+- While the Lab is in private testing, testers can add an update key on the Updates and help page to get updates inside the Lab

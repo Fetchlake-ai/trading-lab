@@ -1,0 +1,45 @@
+# Checks the latest published version the way a person gets it: installed over 0.2.0 (Windows), and through the update button.
+# Started by hand after publishing.
+name: Update check
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults: {run: {shell: bash}}
+    env: {PYTHONUTF8: "1", LAB_NO_BROWSER: "1", OLD_VERSION: "0.2.0", GH_TOKEN: "${{ github.token }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q -r requirements-dev.txt pyinstaller
+      - name: Pack a pretend old version that uses the real GitHub
+        run: python packaging/update_test.py make real && cd ../old && pyinstaller --noconfirm --log-level WARN packaging/lab.spec
+      - name: Install 0.2.0, add data, then install the latest version over it
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = "$env:LOCALAPPDATA\Programs\Fetchlake Trading Lab"; $app = "$dir\Fetchlake Trading Lab.exe"
+          gh release download "v$env:OLD_VERSION" --pattern "*.exe" --dir v-old; if ($LASTEXITCODE) { exit 1 }
+          gh release download --pattern "*.exe" --dir v-new; if ($LASTEXITCODE) { exit 1 }
+          Start-Process v-old\Fetchlake-Trading-Lab-Setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait
+          python packaging\release_check.py add $app; if ($LASTEXITCODE) { exit 1 }
+          Start-Process v-new\Fetchlake-Trading-Lab-Setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait
+          python packaging\release_check.py kept $app; if ($LASTEXITCODE) { exit 1 }
+          Copy-Item -Recurse -Force "..\old\dist\Fetchlake Trading Lab\*" $dir
+          "APP=$app" >> $env:GITHUB_ENV
+      - name: Put the pretend old version in Applications
+        if: runner.os == 'macOS'
+        run: |
+          cp -R "../old/dist/Fetchlake Trading Lab.app" /Applications/
+          echo "APP=/Applications/Fetchlake Trading Lab.app/Contents/MacOS/Fetchlake Trading Lab" >> $GITHUB_ENV
+      - name: Press the real update button
+        env: {UPDATE_KEY: "${{ github.token }}"}
+        run: python packaging/release_check.py button "$APP"
