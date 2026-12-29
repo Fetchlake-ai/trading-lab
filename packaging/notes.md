@@ -1,4 +1,1 @@
-- Practice account: buy and sell with pretend money at real prices
-- Follow an idea: see how a rule you tested goes on new prices
-- Use Claude or Codex to turn your idea into a test and explain the result
-- Updates from inside the Lab
+- If the Lab can't start, it now says why and keeps a log

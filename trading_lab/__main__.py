@@ -40,6 +40,13 @@ def main():
         if s.connect_ex(("127.0.0.1", port)) == 0:
             complain(f"Another program is using port {port}. Close it, or set PORT to another number.")
     updates.tidy_up()
+    with socket.socket() as s:   # Windows sometimes reserves ports for itself, or security software blocks them
+        if sys.platform != "win32":   # elsewhere, a port that was in use a moment ago is fine
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            s.bind(("127.0.0.1", port))
+        except OSError as e:
+            complain(f"Windows or your security software won't let the Lab use port {port} on this computer ({e.strerror}).")
     print(f"Fetchlake Trading Lab is running at {address}\nTo stop it, choose Close the Lab on the Your data page.", flush=True)
     threading.Timer(1.5, show).start()
     # 127.0.0.1 = only this computer can reach it. There is no login, so don't put it on the internet.

@@ -1,0 +1,24 @@
+# Opens the published Windows app from its Start menu shortcut, the way a person does, and records what happens.
+name: Open from icon
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  open:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - shell: bash
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: gh release download --repo "$GITHUB_REPOSITORY" --pattern "*.exe" --dir files
+      - shell: pwsh
+        run: |
+          Start-Process files\Fetchlake-Trading-Lab-Setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait
+          $lnk = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Fetchlake Trading Lab.lnk"
+          "shortcut exists: $(Test-Path $lnk)"
+          explorer.exe $lnk
+          foreach ($i in 1..12) { Start-Sleep 5; $p = Get-Process "Fetchlake Trading Lab" -ErrorAction SilentlyContinue
+            try { $h = (Invoke-WebRequest http://localhost:7200/api/health -TimeoutSec 3).Content } catch { $h = $_.Exception.Message }
+            "AFTER $($i*5)s running=$($p.Count) window='$($p.MainWindowTitle)' health=$h" }
+          "BROWSER: $((Get-Process msedge,chrome,firefox -ErrorAction SilentlyContinue | Select-Object -Unique Name).Name)"
+          Get-WinEvent -FilterHashtable @{LogName='Application'; Level=2} -MaxEvents 5 -ErrorAction SilentlyContinue | ForEach-Object { "EVENT " + $_.Message.Substring(0, [Math]::Min(300, $_.Message.Length)) }
