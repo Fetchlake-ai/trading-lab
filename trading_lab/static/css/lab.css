@@ -392,3 +392,6 @@ td.wrap { white-space: normal; min-width: 140px; }
 .terms p, .terms ul, .terms-box p, .terms-box ul { font-size: 13.5px; line-height: 1.55; margin: 0 0 6px; }
 .terms { max-width: 760px; }
 .foot-links { display: flex; gap: 16px; }
+.terms-box { flex: none; }
+.dialog { overflow-y: auto; }
+.dialog .panel-title { margin-bottom: 0; }
