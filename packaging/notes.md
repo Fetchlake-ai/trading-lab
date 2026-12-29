@@ -1,3 +1,3 @@
-- Describe an idea in your own words and the AI sets up the test for you to check
-- Get an AI report on any test result. Both need your own OpenAI or Claude API key, which you add on the AI setup page
-- If the Lab can't start, it now says why and keeps a log
+- New experiment now works: write a rule, test it on past prices, and get a report on the result
+- My experiments shows everything you've tested, above the examples
+- Watchlists and Trade history are gone from the menu until they're built

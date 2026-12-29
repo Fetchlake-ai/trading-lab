@@ -37,12 +37,12 @@ The Lab walks you through the rest: connecting your account, downloading the pri
 | Updating from inside the Lab (Windows and Mac) | Works |
 | Connecting EODHD APIs and downloading the price history | Needs testers |
 | Optional tidying of price mistakes, with notes on every rule | Needs testers |
-| Testing your own rule, or one of 6 suggested tests | Needs testers |
+| Creating experiments: test your own rule, or one of 6 suggested tests | Needs testers |
 | Describing a rule in your own words, and an AI report on each result (needs your own OpenAI or Claude API key) | Needs testers |
 | Practice account: buy and sell with pretend money at real prices | Needs testers |
 | Following a tested idea on new prices | Needs testers |
 | Using Claude Desktop, Codex or ChatGPT desktop with the Lab | Needs testers |
-| Creating experiments, watchlists, trade history | Not built yet |
+| Watchlists, trade history | Not built yet |
 
 ## Help us test
 

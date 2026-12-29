@@ -22,25 +22,27 @@
   async function experiments(ctx) {
     const list = await Store.listExperiments(ctx.owner);
     const built = await Promise.all(list.map(async (x) => ({ x, r: (await evaluate(ctx, x)).r })));
-    const mine = built.filter((b) => !b.x.is_demo), demo = built.filter((b) => b.x.is_demo);
+    const demo = built;
     const run = built.filter((b) => b.x.status === 'running').length;
     const tot = built.reduce((s, b) => s + b.r.value, 0), st = built.reduce((s, b) => s + b.x.start_cents, 0), tr = st ? (tot - st) / st * 100 : 0;
     const best = built.slice().sort((a, b) => b.r.ret - a.r.ret)[0];
-    let h = '<div class="page-head"><div><h1>My experiments</h1><p class="sub">Each experiment has its own virtual money, trades and notes. Everything is saved in this browser.</p></div>' +
-      '<div class="row"><a class="btn" href="#new">New experiment</a></div></div>' +
-      '<div class="kpis"><div class="kpi"><span class="eyebrow">Virtual money, all experiments</span><span class="kpi-val">' + money(tot) + '</span><span class="small mono ' + cls(tr) + '">' + arrow(tr) + ' ' + pct(tr) + ' overall</span></div>' +
-      '<div class="kpi"><span class="eyebrow">Running</span><span class="kpi-val">' + run + '</span><span class="small muted">of ' + built.length + ' experiments</span></div>' +
+    let h = '<div class="page-head"><div><h1>My experiments</h1><p class="sub">Write a rule, test it on past prices, and see how it compares with an index fund.</p></div>' +
+      '<div class="row"><a class="btn" href="#new" data-blank="1">New experiment</a></div></div>';
+    const tests = await root.Lab.Api.call('GET', '/tests');
+    if (tests.saved.length) h += root.Lab.Tests.savedTable(tests, 'Your experiments');
+    else h += '<div class="tip"><b>You haven’t made an experiment yet.</b> ' + (ctx.source === 'demo' ? 'First <a href="#connect">connect your own EODHD APIs account</a>.' : '<a href="#new" data-blank="1">Make your first one</a>, or start from a <a href="#backtest">suggested test</a>.') + '</div>';
+    const kpis = '<div class="kpis"><div class="kpi"><span class="eyebrow">Virtual money, all examples</span><span class="kpi-val">' + money(tot) + '</span><span class="small mono ' + cls(tr) + '">' + arrow(tr) + ' ' + pct(tr) + ' overall</span></div>' +
+      '<div class="kpi"><span class="eyebrow">Running</span><span class="kpi-val">' + run + '</span><span class="small muted">of ' + built.length + ' examples</span></div>' +
       '<div class="kpi"><span class="eyebrow">Completed</span><span class="kpi-val">' + (built.length - run) + '</span><span class="small muted">results final</span></div>' +
       (best ? '<div class="kpi"><span class="eyebrow">Best so far</span><span class="kpi-val ' + cls(best.r.ret) + '">' + pct(best.r.ret) + '</span><span class="small muted">' + esc(best.x.title) + '</span></div>' : '') + '</div>';
     const anyDemo = built.some((b) => b.r.priced === 'demo');
     if (ctx.priceNote) h += '<div class="warnbox">' + esc(ctx.priceNote) + '</div>';
-    if (!mine.length) h += '<div class="tip">' + (anyDemo
+    h += '<div class="section-title"><h2>Example experiments</h2><span class="small muted">' + (ctx.source === 'demo' ? 'Made-up prices. ' : anyDemo ? 'Real prices, except those marked Demo data. ' : 'Real prices. ') + '</span></div>' + kpis;
+    h += '<div class="tip">' + (anyDemo
       ? (ctx.source === 'demo'
         ? '<b>This is a preview with made-up prices.</b> To use the Lab, <a href="#connect">connect your own EODHD APIs account</a>.'
         : 'Examples marked “Demo data” still use made-up prices, because your EODHD APIs plan doesn’t go back far enough. <a href="#connect">See your plan</a>.')
-      : 'These ' + demo.length + ' example experiments run on real prices, from the dates shown on each. Creating your own isn’t built yet.') + '</div>';
-    else h += '<div class="section-title"><h2>Your experiments</h2></div><div class="grid">' + mine.map((b) => UI.card(b.x, b.r)).join('') + '</div>';
-    h += '<div class="section-title"><h2>Example experiments</h2><span class="small muted">' + (ctx.source === 'demo' ? 'Made-up prices. ' : anyDemo ? 'Real prices, except those marked Demo data. ' : 'Real prices. ') + '</span></div>';
+      : 'These examples run on real prices, from the dates shown on each.') + '</div>';
     h += '<div class="grid">' + demo.map((b) => UI.card(b.x, b.r)).join('') + '</div>';
     return h;
   }
@@ -101,19 +103,10 @@
       '</div></div>';
   }
 
-  // ---- Pages that aren't built yet: each says what it will do ----
-  const soon = (title, sub, what) => '<div class="page-head"><div><h1>' + title + '</h1><p class="sub">' + sub + '</p></div></div>' +
-    '<section class="card soon"><span class="step">Not built yet</span><ul>' + what.map((w) => '<li>' + w + '</li>').join('') + '</ul></section>';
   // Everything except the examples needs the person's own EODHD APIs connection.
-  const LOCKED = new Set(['new', 'practice', 'watchlists', 'history']);
+  const LOCKED = new Set(['practice']);
   const locked = () => '<div class="page-head"><div><h1>Connect EODHD APIs to unlock this</h1><p class="sub">The Lab works on real share prices, which come from your own EODHD APIs account.</p></div></div>' +
     '<section class="card soon"><p class="small">It takes a few minutes, and the guide shows you each step.</p><div class="row"><a class="btn" href="#connect">Show me how</a><a class="btn-ghost" href="#experiments">Look at the examples</a></div></section>';
-  const PAGES = {
-    new: () => soon('New experiment', 'Set up your own experiment.', ['Write the question, hypothesis and approach, then pick the shares, money, how often it trades and a benchmark.', 'Every edit is kept in the version history.']),
-    watchlists: () => soon('Watchlists', 'Shares you’re keeping an eye on.', ['Several lists, with notes on each share.', 'Last close, day and 1-month change, and a small trend chart.']),
-    history: () => soon('Trade history', 'Every simulated trade, from the practice account and your experiments.', ['Filter by practice account or experiments.', 'Download as a CSV spreadsheet.']),
-  };
-
   // ---- Connect your data: a step-by-step guide until a key is saved, then the connection's status ----
   async function connect(ctx) {
     const cfg = root.Lab.Api.cfg;
@@ -163,6 +156,6 @@
   }
 
   root.Lab = Object.assign(root.Lab, {
-    Views: { LOCKED, locked, experiments, experiment, data, connect, tape, PAGES, setRange: (k) => { range = k; } },
+    Views: { LOCKED, locked, experiments, experiment, data, connect, tape, setRange: (k) => { range = k; } },
   });
 })(this);

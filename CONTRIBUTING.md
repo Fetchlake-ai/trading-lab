@@ -24,7 +24,7 @@ Use made-up prices in tests and examples. The tests in `tests/` show how.
 
 ## Good places to start
 
-- Building watchlists, trade history or your own experiments (these pages say "Not built yet")
+- Building watchlists or trade history
 - Supporting another data source, such as prices from a spreadsheet file
 - Trying the Lab with Claude Desktop, Codex or ChatGPT desktop
 - Making the pages easier to use with a keyboard or screen reader

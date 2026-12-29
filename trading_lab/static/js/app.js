@@ -63,7 +63,7 @@
       else if (h === 'connect') html = await Views.connect(ctx);
       else if (Views.LOCKED.has(h) && ctx.source === 'demo') html = Views.locked();
       else if (h === 'practice') html = await Practice.page();
-      else if (Views.PAGES[h]) html = Views.PAGES[h](ctx);
+      else if (h === 'new') html = await Tests.form(true);
       else { html = await Views.experiments(ctx); key = 'experiments'; }
     } catch (e) {
       console.error(e);

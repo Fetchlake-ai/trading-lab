@@ -23,13 +23,16 @@
       (r.recover_on ? ', or sooner if it gets back to that high' : '') + (r.stop_on ? ', or if it falls ' + r.stop_pct + '% below what you paid' : '') + '.';
   }
 
+  // Everything this person has tested. Also shown on My experiments.
+  const savedTable = (t, title) => '<section class="card table-card"><div class="section-title"><h2>' + title + '</h2><span class="small muted">' + t.tried + (t.tried === 1 ? ' idea' : ' different ideas') + ' tried</span></div><div class="scroll-x"><table class="tbl-min"><thead><tr><th>Test</th><th>Years</th><th class="num">Result</th><th class="num">Index fund</th><th class="num">Worst fall</th></tr></thead><tbody>' +
+        t.saved.map((s) => '<tr><td><a href="#test-' + s.id + '">' + esc(s.name) + '</a>' + (s.mode === 'raw' ? ' <span class="tag">Not tidied</span>' : '') + '</td><td>' + (s.period === 'check' ? '2023 to now' : '2005 to 2022') + '</td><td class="num ' + cls(s.total_pct) + '">' + pct(s.total_pct) + '</td><td class="num">' + (s.bench_total_pct === null ? '–' : pct(s.bench_total_pct)) + '</td><td class="num">' + pct(s.worst_fall_pct) + '</td></tr>').join('') + '</tbody></table></div></section>';
+
   async function page() {
     const [d, t] = await Promise.all([Api.call('GET', '/data'), Api.call('GET', '/tests')]);
     let h = '<div class="page-head"><div><h1>Test an idea before you risk money</h1><p class="sub">See how a simple rule would have gone on past ASX prices, compared with just holding an index fund.</p></div>' + (d.ready ? '<div class="row"><a class="btn" href="#test-new" data-blank="1">Make my own test</a></div>' : '') + '</div>';
     if (!d.ready) h += '<div class="warnbox">You need the price history before you can run a test. <a href="#prices">' + (d.busy ? 'See how the download is going' : 'Set up price history') + '</a></div>';
     if (t.saved.length) {
-      h += '<section class="card table-card"><div class="section-title"><h2>Your results</h2><span class="small muted">' + t.tried + (t.tried === 1 ? ' idea' : ' different ideas') + ' tried</span></div><div class="scroll-x"><table class="tbl-min"><thead><tr><th>Test</th><th>Years</th><th class="num">Result</th><th class="num">Index fund</th><th class="num">Worst fall</th></tr></thead><tbody>' +
-        t.saved.map((s) => '<tr><td><a href="#test-' + s.id + '">' + esc(s.name) + '</a>' + (s.mode === 'raw' ? ' <span class="tag">Not tidied</span>' : '') + '</td><td>' + (s.period === 'check' ? '2023 to now' : '2005 to 2022') + '</td><td class="num ' + cls(s.total_pct) + '">' + pct(s.total_pct) + '</td><td class="num">' + (s.bench_total_pct === null ? '–' : pct(s.bench_total_pct)) + '</td><td class="num">' + pct(s.worst_fall_pct) + '</td></tr>').join('') + '</tbody></table></div></section>';
+      h += savedTable(t, 'Your results');
       if (t.tried >= 10) h += '<div class="warnbox"><b>You’ve tried ' + t.tried + ' ideas.</b> The more you try, the more likely it is that one looks good by luck. Be extra careful with your best result.</div>';
     }
     h += '<div class="section-title"><h2>Suggested tests to start with</h2></div><p class="small muted">These are for learning how to test an idea. They aren’t trading recommendations. Run them on your own data to see how they turn out.</p><div class="grid">' +
@@ -57,11 +60,13 @@
       '<div class="row"><button class="btn" type="submit">Turn it into a test</button><span class="small muted">Or answer the questions below yourself.</span></div><div id="idea-msg" class="stack" aria-live="polite">' + out + '</div></form>';
   }
 
-  async function form() {
-    const hasKey = !!(await AiKey.get());
+  // The same page for New experiment and for changing a test.
+  async function form(isNew) {
+    const [hasKey, d] = [!!(await AiKey.get()), await Api.call('GET', '/data')];
     const r = Object.assign({ universe: 'liquid', signal: 'dip', freq: 'month', top_n: 10, hold_n: 3, hold_unit: 'months', cash: 10000, look: 'month', volx: 3, dip_pct: 10, stop_pct: 15 }, draft || {});
     const part = (k, title, body) => '<fieldset class="qa"' + (k ? ' data-part="' + k + '"' : '') + '><legend>' + title + '</legend>' + body + '</fieldset>';
-    return '<a href="#backtest" class="small">← Backtesting</a><div class="page-head"><div><h1>Set up your test</h1><p class="sub">Answer each question, then run it. No real money is involved.</p></div></div><div class="stack">' + ownWords(hasKey) +
+    return (isNew ? '' : '<a href="#backtest" class="small">← Backtesting</a>') + '<div class="page-head"><div><h1>' + (isNew ? 'New experiment' : 'Set up your test') + '</h1><p class="sub">Write a rule and test it on past prices. No real money is involved.</p></div></div>' +
+      (d.ready ? '' : '<div class="warnbox">You need the price history before you can run this. <a href="#prices">' + (d.busy ? 'See how the download is going' : 'Set up price history') + '</a></div>') + '<div class="stack">' + ownWords(hasKey) +
       '<form id="rule-form" class="card guide-card">' +
       part('', '1. What do you want to call it?', input('name', 'Name', draftName, 'type="text" maxlength="80" placeholder="My test"')) +
       part('', '2. Which shares can it choose from?', select('universe', 'Choose from', OPTS.universe, r.universe) + '<div data-if="universe=codes">' + input('codes', 'ASX codes, separated by commas', (r.codes || []).join(', '), 'type="text" placeholder="BHP, CBA, WES"') + '</div>') +
@@ -73,7 +78,7 @@
         '<div data-if="signal=dip">' + tick('recover_on', 'Sell sooner if it gets back to its old high', r.recover_on) + '</div>' +
         tick('stop_on', 'Use a stop-loss: sell if it falls too far below what you paid', r.stop_on) + '<div data-if="stop_on">' + input('stop_pct', 'Sell after a fall of, in %', r.stop_pct) + '</div>') +
       part('', '5. How much pretend money?', '<div class="pair">' + input('cash', 'Starting money, in $', r.cash) + input('top_n', 'Hold up to how many shares at once?', r.top_n) + '</div>') +
-      '<div id="rule-msg"></div><div class="row"><button class="btn" type="submit">Run the test on 2005 to 2022</button></div>' +
+      '<div id="rule-msg"></div><div class="row"><button class="btn" type="submit"' + (d.ready ? '' : ' disabled') + '>Run the test on 2005 to 2022</button></div>' +
       '<p class="small muted">Years from 2023 are kept aside for one final check, once you’re happy with your idea.</p></form></div>';
   }
 
@@ -190,5 +195,5 @@
     if (b.dataset.remove && root.confirm('Delete this result?')) { await Api.call('POST', '/tests/' + b.dataset.remove + '/delete'); location.hash = 'backtest'; }
   });
 
-  root.Lab = Object.assign(root.Lab, { Tests: { page, form, result, showParts } });
+  root.Lab = Object.assign(root.Lab, { Tests: { page, form, result, showParts, savedTable } });
 })(this);
