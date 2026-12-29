@@ -1,0 +1,32 @@
+# Scans the published Windows installer, and the files it installs, with Microsoft Defender. Started by hand.
+name: Virus scan
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Get the published installer
+        shell: bash
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: gh release download --repo "$GITHUB_REPOSITORY" --pattern "*.exe" --dir files
+      - name: Scan it, install it, and scan what it installed
+        shell: pwsh
+        run: |
+          $mp = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
+          & $mp -SignatureUpdate | Out-Host
+          Get-MpComputerStatus | Select-Object AMServiceEnabled, AntivirusEnabled, AntivirusSignatureVersion, AntivirusSignatureLastUpdated | Format-List | Out-Host
+          $bad = 0
+          function Scan($p) { & $mp -Scan -ScanType 3 -File $p -DisableRemediation | Out-Host; "RESULT $LASTEXITCODE for $p"; if ($LASTEXITCODE -ne 0) { $script:bad = 1 } }
+          # A harmless standard test file, to prove the scanner is really working.
+          $t = 'X5O!P%@AP[4\PZX54(P^)7CC)7}$' + 'EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*'
+          New-Item -ItemType Directory check | Out-Null; [IO.File]::WriteAllText("$pwd\check\test.txt", $t)
+          & $mp -Scan -ScanType 3 -File "$pwd\check\test.txt" -DisableRemediation | Out-Host
+          "SCANNER CHECK $LASTEXITCODE (2 means it found the test file)"
+          Get-FileHash files\*.exe | Format-List | Out-Host
+          Scan "$pwd\files\Fetchlake-Trading-Lab-Setup.exe"
+          Start-Process files\Fetchlake-Trading-Lab-Setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait
+          Scan "$env:LOCALAPPDATA\Programs\Fetchlake Trading Lab"
+          exit $bad
