@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS companies (ticker TEXT PRIMARY KEY, code TEXT, name T
 CREATE TABLE IF NOT EXISTS prices_raw (ticker TEXT, day DATE, open DOUBLE, high DOUBLE, low DOUBLE, close DOUBLE,
                                        adj_close DOUBLE, volume DOUBLE);
 CREATE TABLE IF NOT EXISTS dividends (ticker TEXT, day DATE, amount DOUBLE);
+ALTER TABLE dividends ADD COLUMN IF NOT EXISTS currency TEXT;
 CREATE TABLE IF NOT EXISTS splits (ticker TEXT, day DATE, new_shares DOUBLE, old_shares DOUBLE);
 -- Made by tidying (clean.py)
 CREATE TABLE IF NOT EXISTS prices_clean (ticker TEXT, day DATE, open DOUBLE, high DOUBLE, low DOUBLE, close DOUBLE,
@@ -23,6 +24,16 @@ CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
 CREATE SEQUENCE IF NOT EXISTS test_ids;
 CREATE TABLE IF NOT EXISTS tests (id INTEGER PRIMARY KEY, created TIMESTAMP DEFAULT now(), name TEXT, rule TEXT,
                                   rule_key TEXT, period TEXT, result TEXT);
+-- The practice account (practice.py)
+CREATE TABLE IF NOT EXISTS practice_account (start_cash DOUBLE, cash DOUBLE, opened DATE, settled_to DATE);
+CREATE SEQUENCE IF NOT EXISTS order_ids;
+CREATE TABLE IF NOT EXISTS practice_orders (id INTEGER, placed DATE, ticker TEXT, code TEXT, side TEXT, qty BIGINT, estimate DOUBLE,
+                                            note TEXT, status TEXT, reason TEXT, filled DATE, price DOUBLE, fee DOUBLE, profit DOUBLE);
+CREATE TABLE IF NOT EXISTS practice_holdings (ticker TEXT PRIMARY KEY, qty BIGINT, cost DOUBLE);
+CREATE TABLE IF NOT EXISTS practice_events (day DATE, text TEXT, amount DOUBLE);
+CREATE TABLE IF NOT EXISTS practice_days (day DATE PRIMARY KEY, value DOUBLE, bench DOUBLE);
+CREATE SEQUENCE IF NOT EXISTS follow_ids;
+CREATE TABLE IF NOT EXISTS follows (id INTEGER, name TEXT, rule TEXT, rule_key TEXT, since DATE);
 """
 _lock = threading.Lock()
 _db: duckdb.DuckDBPyConnection | None = None

@@ -1,7 +1,7 @@
 // Start-up: set up this browser's data, then show the page for the address.
 (function (root) {
   'use strict';
-  const { Api, Store, Views, F, Prices, Demo, History, Tests } = root.Lab;
+  const { Api, Store, Views, F, Prices, Demo, History, Tests, Practice, Help } = root.Lab;
   const $ = (s) => document.querySelector(s);
   const ctx = { owner: 'local', today: F.sydneyToday(), source: 'demo', prices: {}, priceNote: null };
 
@@ -57,8 +57,11 @@
       else if (h === 'backtest') html = await Tests.page();
       else if (h === 'test-new') { html = Tests.form(); key = 'backtest'; }
       else if (h.startsWith('test-')) { html = await Tests.result(h.slice(5)); key = 'backtest'; }
+      else if (h === 'ai') html = await Help.ai();
+      else if (h === 'help') html = await Help.help();
       else if (h === 'connect') html = await Views.connect(ctx);
       else if (Views.LOCKED.has(h) && ctx.source === 'demo') html = Views.locked();
+      else if (h === 'practice') html = await Practice.page();
       else if (Views.PAGES[h]) html = Views.PAGES[h](ctx);
       else { html = await Views.experiments(ctx); key = 'experiments'; }
     } catch (e) {
@@ -69,6 +72,7 @@
     $('#view').innerHTML = html;
     setActive(key);
     if ($('#rule-form')) Tests.showParts($('#rule-form'));
+    if (h === 'practice') Practice.after();
   }
   root.Lab.route = route; // so a page can redraw itself
 
@@ -141,5 +145,5 @@
     if (!(await Store.getSetting(ctx.owner, 'notice_ok', false))) showNotice();
   }
 
-  start();
+  start().then(Help.notice);
 })(this);

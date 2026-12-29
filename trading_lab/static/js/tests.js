@@ -103,6 +103,7 @@
     if (t.period === 'practice') h += '<section class="card"><h2 class="panel-title">Final check</h2>' + (t.check_id
       ? '<p class="small">You’ve run this idea on 2023 to now.</p><div class="row"><a class="btn-ghost" href="#test-' + t.check_id + '">See the final check</a></div>'
       : '<p class="small">When you’ve finished changing your idea, try it on 2023 to now. If you keep adjusting it after that, the check stops meaning anything.</p><div id="rule-msg"></div><div class="row"><button class="btn-ghost" type="button" data-check="1">Run the final check</button></div>') + '</section>';
+    h += '<section class="card"><h2 class="panel-title">Follow this idea</h2><p class="small">Run the same rule on new prices from now on, with pretend money. It’s the fairest test, because nobody knows what comes next.</p><div id="follow-msg"></div><div class="row"><button class="btn-ghost" type="button" data-follow="' + t.id + '">Follow this idea</button></div></section>';
     h += '<p class="nfa">This shows what would have happened in the past. It isn’t financial advice, and it doesn’t tell you what will happen next.</p><div class="row"><button class="btn-ghost" type="button" data-remove="' + t.id + '">Delete this result</button></div></div></div>';
     current = t;
     return h;

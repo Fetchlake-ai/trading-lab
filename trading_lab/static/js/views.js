@@ -110,7 +110,6 @@
     '<section class="card soon"><p class="small">It takes a few minutes, and the guide shows you each step.</p><div class="row"><a class="btn" href="#connect">Show me how</a><a class="btn-ghost" href="#experiments">Look at the examples</a></div></section>';
   const PAGES = {
     new: () => soon('New experiment', 'Set up your own experiment.', ['Write the question, hypothesis and approach, then pick the shares, money, how often it trades and a benchmark.', 'Every edit is kept in the version history.']),
-    practice: () => soon('Practice account', 'Trade by hand with virtual money.', ['Balance, cash, positions with profit or loss.', 'Place a trade: it fills at the next trading day’s open, with brokerage.', 'Orders waiting to fill, with Cancel.']),
     watchlists: () => soon('Watchlists', 'Shares you’re keeping an eye on.', ['Several lists, with notes on each share.', 'Last close, day and 1-month change, and a small trend chart.']),
     history: () => soon('Trade history', 'Every simulated trade, from the practice account and your experiments.', ['Filter by practice account or experiments.', 'Download as a CSV spreadsheet.']),
   };
@@ -146,9 +145,9 @@
   }
 
   const data = () => '<div class="narrow"><h1>Your data</h1>' +
-    '<section class="card soon"><ul><li>Your EODHD APIs key, experiments and notes are saved in this browser. The price history and your test results are saved in a database file on this computer. Fetchlake can’t see any of it.</li>' +
+    '<section class="card soon"><ul><li>Your EODHD APIs key, experiments and notes are saved in this browser. The price history, your test results and practice account are saved in a database file on this computer. Fetchlake can’t see any of it.</li>' +
     '<li>Clearing this browser’s site data deletes your key, experiments and notes. There is no backup yet.</li>' +
-    '<li>The Lab contacts EODHD APIs (only if you connect a key), Google Fonts for its lettering, and jsDelivr for one code library.</li></ul></section><section class="card soon"><h2>Close the Lab</h2><p class="small">This stops the Lab running on your computer. Nothing is deleted.</p><div class="row"><button class="btn-ghost" type="button" id="quit">Close the Lab</button></div></section></div>';
+    '<li>The Lab contacts EODHD APIs (only if you connect a key), Google Fonts for its lettering, jsDelivr for one code library, and GitHub to check for updates. If you connect Claude or Codex, that app can read your test results and practice account.</li></ul></section><section class="card soon"><h2>Close the Lab</h2><p class="small">This stops the Lab running on your computer. Nothing is deleted.</p><div class="row"><button class="btn-ghost" type="button" id="quit">Close the Lab</button></div></section></div>';
 
   // End-of-day strip under the header.
   async function tape(ctx) {

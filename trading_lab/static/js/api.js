@@ -6,6 +6,7 @@
     eodhdUrl: 'https://eodhd.com?via=fetchlake',
     eodhdPricingUrl: 'https://eodhd.com/pricing?via=fetchlake',
     affiliate: true,
+    supportUrl: 'https://www.fetchlake.com/',
   };
 
   async function call(method, path, headers, body) {

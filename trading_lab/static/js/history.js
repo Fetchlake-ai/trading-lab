@@ -38,7 +38,7 @@
       const r = s.report;
       return h + '<section class="card guide-card"><div class="row"><span class="badge-real"><span class="dot ok"></span>Ready</span><span class="small">Prices up to ' + fdate(s.as_of) + '</span></div>' +
         '<div class="kpis"><div class="kpi"><span class="eyebrow">Companies</span><span class="kpi-val">' + n(s.companies) + '</span></div><div class="kpi"><span class="eyebrow">Daily prices</span><span class="kpi-val">' + n(r.total) + '</span></div><div class="kpi"><span class="eyebrow">Space used</span><span class="kpi-val">' + n(s.size_mb) + ' MB</span></div></div>' +
-        choice(s.mode, true) + '<div id="data-msg"></div><div class="row"><a class="btn" href="#backtest">Test an idea</a>' +
+        choice(s.mode, true) + '<div id="data-msg"></div><div class="row"><a class="btn" href="#backtest">Test an idea</a><a class="btn-ghost" href="#practice">Practice account</a>' +
         (key ? '<button class="btn-ghost" type="button" data-job="update">Get the latest prices</button>' : '') + '<button class="btn-ghost" type="button" id="data-delete">Delete price history</button></div></section>';
     }
     if (!key) return h + '<section class="card soon"><p>First connect your EODHD APIs account.</p><div class="row"><a class="btn" href="#connect">Show me how</a></div></section>';
@@ -88,7 +88,7 @@
         b.disabled = true;
         const mode = document.querySelector('input[name=mode]:checked');
         await Api.call('POST', '/data/start', { 'X-EODHD-Key': await Store.getSetting('local', 'eodhd_key', '') }, { kind: b.dataset.job, mode: mode ? mode.value : null });
-        root.Lab.route();
+        if (location.hash === '#prices') root.Lab.route(); else location.hash = 'prices';
       } else if (b.id === 'data-stop') {
         b.disabled = true; b.textContent = 'Stopping…';
         await Api.call('POST', '/data/stop');

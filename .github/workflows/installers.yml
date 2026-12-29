@@ -1,6 +1,10 @@
-# Tests the Lab on Windows and Mac, and makes the installers. Started by hand from the Actions tab.
+# Tests the Lab on Windows and Mac, makes the installers, and checks that an older version can update itself.
+# Started by hand from the Actions tab. Tick "publish" to also make a release, which is what the Lab's update button looks for.
 name: Installers
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      publish: {description: "Publish this version as a release", type: boolean, default: false}
 permissions:
   contents: read
 jobs:
@@ -12,17 +16,22 @@ jobs:
           - {os: windows-latest, file: Fetchlake-Trading-Lab-Setup.exe}
           - {os: macos-latest, file: Fetchlake-Trading-Lab.dmg}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 25
     defaults: {run: {shell: bash}}
-    env: {PYTHONUTF8: "1"}
+    env: {PYTHONUTF8: "1", LAB_NO_BROWSER: "1"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: pip install -q -r requirements-dev.txt pyinstaller
       - run: python -m pytest -q
-      - run: pyinstaller --noconfirm packaging/lab.spec
-      - name: Make the Windows installer, then install it
+      - name: Pack this version, and a pretend old one to update from
+        run: |
+          python packaging/update_test.py make
+          pyinstaller --noconfirm --log-level WARN packaging/lab.spec & a=$!
+          (cd ../old && pyinstaller --noconfirm --log-level WARN packaging/lab.spec) & b=$!
+          wait $a && wait $b
+      - name: Make the Windows installer, then install the old version
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
@@ -30,16 +39,35 @@ jobs:
           if (-not (Get-Command iscc -ErrorAction SilentlyContinue)) { choco install innosetup -y --no-progress | Out-Null; $env:Path += ";C:\Program Files (x86)\Inno Setup 6" }
           iscc /Q "/DVersion=$v" packaging\windows.iss
           if ($LASTEXITCODE) { exit 1 }
-          Start-Process dist\Fetchlake-Trading-Lab-Setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait
+          iscc /Q "/DVersion=0.0.1" ..\old\packaging\windows.iss
+          if ($LASTEXITCODE) { exit 1 }
+          Start-Process ..\old\dist\Fetchlake-Trading-Lab-Setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait
           "APP=$env:LOCALAPPDATA\Programs\Fetchlake Trading Lab\Fetchlake Trading Lab.exe" >> $env:GITHUB_ENV
-      - name: Make the Mac disk image, then open it
+      - name: Make the Mac disk image, then install the old version
         if: runner.os == 'macOS'
         run: |
           mkdir image && cp -R "dist/Fetchlake Trading Lab.app" image/ && ln -s /Applications image/Applications
           hdiutil create -quiet -volname "Fetchlake Trading Lab" -srcfolder image -format UDZO "dist/${{ matrix.file }}"
-          hdiutil attach -quiet "dist/${{ matrix.file }}"
-          echo "APP=/Volumes/Fetchlake Trading Lab/Fetchlake Trading Lab.app/Contents/MacOS/Fetchlake Trading Lab" >> $GITHUB_ENV
+          cp -R "../old/dist/Fetchlake Trading Lab.app" /Applications/
+          echo "APP=/Applications/Fetchlake Trading Lab.app/Contents/MacOS/Fetchlake Trading Lab" >> $GITHUB_ENV
+      - name: Update the old version from inside the app
+        run: python packaging/update_test.py run "$APP" "dist/${{ matrix.file }}"
       - name: Start the installed app and check it answers
-        run: LAB_NO_BROWSER=1 python packaging/smoke.py "$APP"
+        run: python packaging/smoke.py "$APP"
       - uses: actions/upload-artifact@v4
         with: {name: "${{ matrix.file }}", path: "dist/${{ matrix.file }}", retention-days: 30, if-no-files-found: error}
+
+  publish:
+    if: inputs.publish
+    needs: build
+    runs-on: ubuntu-latest
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {path: files, merge-multiple: true}
+      - name: Make the release
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          v=$(sed -E 's/.*"(.*)"/\1/' trading_lab/__init__.py)
+          gh release create "v$v" files/* --target "$GITHUB_SHA" --title "Trading Lab $v" --notes-file packaging/notes.md

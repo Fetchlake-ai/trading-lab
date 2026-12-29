@@ -27,3 +27,11 @@ Name: "{userdesktop}\Fetchlake Trading Lab"; Filename: "{app}\Fetchlake Trading 
 
 [Run]
 Filename: "{app}\Fetchlake Trading Lab.exe"; Description: "Open the Trading Lab now"; Flags: nowait postinstall skipifsilent
+; After an update from inside the Lab, open it again.
+Filename: "{app}\Fetchlake Trading Lab.exe"; Flags: nowait; Check: IsUpdate
+
+[Code]
+function IsUpdate: Boolean;
+begin
+  Result := ExpandConstant('{param:UPDATE|no}') = 'yes';
+end;

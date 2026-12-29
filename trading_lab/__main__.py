@@ -9,6 +9,7 @@ import webbrowser
 import httpx
 import uvicorn
 
+from trading_lab import updates
 from trading_lab.server import app
 
 
@@ -38,6 +39,7 @@ def main():
     with socket.socket() as s:
         if s.connect_ex(("127.0.0.1", port)) == 0:
             complain(f"Another program is using port {port}. Close it, or set PORT to another number.")
+    updates.tidy_up()
     print(f"Fetchlake Trading Lab is running at {address}\nTo stop it, choose Close the Lab on the Your data page.", flush=True)
     threading.Timer(1.5, show).start()
     # 127.0.0.1 = only this computer can reach it. There is no login, so don't put it on the internet.

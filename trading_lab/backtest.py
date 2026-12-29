@@ -317,11 +317,13 @@ def backtest(p: Panel, rule: dict, start: int, end: int) -> dict:
                     to_buy[i] = [amount, BUY_RETRY_DAYS, None if goals is None else float(goals[i])]
 
     return summarise(p, rule, start, end, equity, cash, n_buys, n_sells, brokerage, exits, wins, closed,
-                     short_checks, len(checks), held_days, trades)
+                     short_checks, len(checks), held_days, trades,
+                     [{"code": p.codes[i], "bought": p.day(x.entry).isoformat(), "spent": round(x.cost, 2), "value": round(x.units * float(ac[end, i]), 2)}
+                      for i, x in pos.items()])
 
 
 def summarise(p, rule, start, end, equity, cash, n_buys, n_sells, brokerage, exits, wins, closed,
-              short_checks, n_checks, held_days, trades) -> dict:
+              short_checks, n_checks, held_days, trades, holding) -> dict:
     cash0 = float(rule["cash"])
     d0, d1 = p.day(start), p.day(end)
     years = max((d1 - d0).days / 365.25, 1 / 365.25)
@@ -359,6 +361,7 @@ def summarise(p, rule, start, end, equity, cash, n_buys, n_sells, brokerage, exi
         "avg_held": round(held_days / (end - start + 1), 1),
         "checks": n_checks, "short_checks": short_checks,
         "still_held_value": round(final - cash, 2),
+        "holding": holding,
         "trade_list": trades[-300:][::-1],
         "curve": {
             "dates": [p.day(start + k).isoformat() for k in pts],

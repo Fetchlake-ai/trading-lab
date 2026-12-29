@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 
 import numpy as np
 
-from . import clean, database
+from . import clean, database, practice
 from .eodhd import Client, DailyLimit, EodhdError, KeyRefused
 
 log = logging.getLogger(__name__)
@@ -86,6 +86,7 @@ def _run(kind, key, mode):
         as_of = con.execute("SELECT max(day) FROM prices_raw").fetchone()[0]
         database.set_setting(con, "as_of", as_of.isoformat() if as_of else "")
         database.set_setting(con, "ready", "yes")
+        practice.settle(con)
         con.execute("CHECKPOINT")
         _state.update(stage=None, message="Finished.")
     except EodhdError as e:
@@ -193,11 +194,11 @@ def save_batch(con, histories):
             seen = {r["date"]: r for r in h["eod"] if r.get("date")}   # one row per day
             rows += seen.values()
             tickers += [t] * len(seen)
-            divs += [(t, d["date"], number(d.get("value"))) for d in h["div"] if d.get("date")]
+            divs += [(t, d["date"], number(d.get("value")), d.get("currency")) for d in h["div"] if d.get("date")]
             splits += [(t, s["date"], *r) for s in h["splits"] if s.get("date") and (r := split_ratio(s.get("split")))]
         insert_prices(con, tickers, rows)
         if divs:
-            con.executemany("INSERT INTO dividends VALUES (?, ?, ?)", divs)
+            con.executemany("INSERT INTO dividends VALUES (?, ?, ?, ?)", divs)
         if splits:
             con.executemany("INSERT INTO splits VALUES (?, ?, ?, ?)", splits)
         con.execute("UPDATE companies SET downloaded = true WHERE ticker IN (SELECT unnest(?::TEXT[]))", [names])

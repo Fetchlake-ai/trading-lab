@@ -20,7 +20,11 @@ The Lab walks you through the rest: connecting your account, downloading the pri
 | Optional tidying of price mistakes, with notes on every rule | Works |
 | Testing your own rule, or one of 6 suggested tests | Works |
 | 4 example experiments | Works |
-| Creating experiments, practice account, watchlists, trade history | Not built yet |
+| Practice account: buy and sell with pretend money at real prices | Works |
+| Following a tested idea on new prices | Works |
+| Using Claude Desktop, Codex or ChatGPT desktop with the Lab | Works |
+| Updating from inside the Lab (Windows and Mac) | Works |
+| Creating experiments, watchlists, trade history | Not built yet |
 
 ## How a test works
 
@@ -34,11 +38,21 @@ The Lab walks you through the rest: connecting your account, downloading the pri
 
 Price data always has some mistakes. The Lab can leave out prices that are almost certainly wrong and correct missed share splits. You choose whether to use this, and can switch at any time, because the original prices are always kept. The **How tidying works** page explains each rule and shows how many prices it affected.
 
+## The practice account
+
+- An order fills at the **opening price on the next trading day** after you place it, once you've downloaded that day's prices.
+- Brokerage, splits and Australian-dollar dividends are included. Tax isn't.
+- **Follow an idea** runs a rule you've tested on new prices only, from the day you follow it.
+
+## Claude and Codex
+
+The **Claude or Codex** page adds the Lab to the settings of Claude Desktop, or of Codex and the ChatGPT desktop app. The AI can read your results and practice account, and run tests on 2005 to 2022. It can't see your EODHD APIs key, place practice orders or run the final check. What it reads goes to Anthropic or OpenAI through your own account.
+
 ## Your data
 
 - Your EODHD APIs key, experiments and notes are saved in your browser. The price history and test results are in a database file on your computer. Fetchlake can't see any of it.
 - EODHD APIs' personal plans are for your own use, so don't share your key, or post prices, charts or results, without asking EODHD APIs first.
-- The Lab contacts EODHD APIs, Google Fonts and jsDelivr (for the Dexie library).
+- The Lab contacts EODHD APIs, Google Fonts, jsDelivr (for the Dexie library) and GitHub (to check for updates).
 - There is no login, so the Lab only answers to your own computer. Don't put it on the internet.
 
 ## For developers
@@ -58,7 +72,10 @@ On Windows, use `py -m venv .venv` and `.venv\Scripts\` instead of `.venv/bin/`.
 - `trading_lab/setup_job.py`: download and updates · `clean.py`: tidying · `database.py`: the DuckDB file
 - `trading_lab/backtest.py`: the test engine · `suggested_tests.json`: the suggested tests
 - `trading_lab/static/`: the pages, in plain JavaScript with no build step
-- `packaging/` and `.github/workflows/installers.yml`: the Windows and Mac installers (start them from the Actions tab)
+- `trading_lab/practice.py`: the practice account · `ai_link.py` and `ai_setup.py`: Claude and Codex · `updates.py`: the update button
+- `packaging/` and `.github/workflows/installers.yml`: the Windows and Mac installers
+
+**To release a new version:** change the number in `trading_lab/__init__.py`, write what's new in `packaging/notes.md`, push, then run **Installers** from the Actions tab with **publish** ticked. The Lab can only see releases while this repository is public.
 
 ## Licence
 
