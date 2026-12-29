@@ -65,15 +65,6 @@ def update_check(force: bool = False):
     return updates.check(force)
 
 
-@app.post("/api/update/key")
-def update_key(x_update_key: str = Header("")):
-    try:
-        updates.save_key(x_update_key.strip())
-    except updates.UpdateError as e:
-        raise HTTPException(400, str(e))
-    return {"ok": True}
-
-
 @app.post("/api/update/install")
 def update_install():
     if setup_job.busy():

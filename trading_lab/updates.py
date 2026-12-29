@@ -19,8 +19,6 @@ from . import __version__, database
 
 REPO = "Fetchlake-ai/trading-lab"
 LATEST = f"https://api.github.com/repos/{REPO}/releases/latest"
-ASSETS = f"https://api.github.com/repos/{REPO}/releases/assets/"
-KEY = "update_key"   # setting: a read-only GitHub key, needed only while the repository is private
 FILES = {"win32": "Fetchlake-Trading-Lab-Setup.exe", "darwin": "Fetchlake-Trading-Lab.dmg"}
 CHECK_EVERY = 6 * 3600
 MAX_BYTES = 500_000_000
@@ -42,70 +40,32 @@ def packed() -> bool:
     return bool(getattr(sys, "frozen", False)) and sys.platform in FILES
 
 
-def saved_key() -> str | None:
-    return database.get_setting(database.connect(), KEY)
-
-
-def _headers(key: str | None, accept: str) -> dict:
-    return {"User-Agent": "trading-lab", "Accept": accept, **({"Authorization": f"Bearer {key}"} if key else {})}
-
-
-def _ask(key: str | None) -> httpx.Response:
-    return httpx.get(LATEST, timeout=8, headers=_headers(key, "application/vnd.github+json"))
-
-
-def save_key(key: str):
-    """Keep the key only if GitHub shows us the releases with it. An empty key removes the saved one."""
-    con = database.connect()
-    if key:
-        if not re.fullmatch(r"[A-Za-z0-9_.\-]{20,2000}", key):   # GitHub's formats change, so this only catches a wrong paste
-            raise UpdateError("That doesn’t look like a GitHub key. Copy it again from GitHub.")
-        try:
-            status = _ask(key).status_code
-        except httpx.HTTPError:
-            raise UpdateError("The Lab couldn’t reach GitHub. Check your internet connection and try again.") from None
-        if status == 401:
-            raise UpdateError("GitHub didn’t accept that key. Copy it again, or make a new one.")
-        if status != 200:
-            raise UpdateError("GitHub accepted that key, but it can’t see the Lab’s updates. Check it has read-only Contents access to trading-lab.")
-        database.set_setting(con, KEY, key)
-    else:
-        con.execute("DELETE FROM settings WHERE key = ?", [KEY])
-    with _lock:
-        _cache["value"] = None
-
-
 def read_release(d: dict) -> dict | None:
     """The parts of GitHub's reply we use, or None if it isn't newer or isn't complete."""
     new = version(d.get("tag_name", ""))
     if not new or new <= version(__version__) or d.get("draft") or d.get("prerelease"):
         return None
-    out = {"version": ".".join(map(str, new)), "notes": (d.get("body") or "")[:3000], "url": None, "api_url": None, "sha256": None}
+    out = {"version": ".".join(map(str, new)), "notes": (d.get("body") or "")[:3000], "url": None, "sha256": None}
     for a in d.get("assets", []):
         digest = a.get("digest") or ""
         url = a.get("browser_download_url") or ""
         if a.get("name") == FILES.get(sys.platform) and digest.startswith("sha256:") and url.startswith(f"https://github.com/{REPO}/releases/download/"):
-            api = a.get("url") or ""
-            out.update(url=url, api_url=api if api.startswith(ASSETS) else None, sha256=digest[7:].lower())
+            out.update(url=url, sha256=digest[7:].lower())
     return out
 
 
 def check(force: bool = False) -> dict:
-    """{'current', 'latest' or None, 'checked': could GitHub be reached, 'needs_key': are updates private, 'can_install'}"""
+    """{'current', 'latest' or None, 'checked': could GitHub be reached, 'can_install'}"""
     with _lock:
         if force or _cache["value"] is None or time.time() - _cache["at"] > CHECK_EVERY:
-            latest, ok, private = None, False, False
+            latest, ok = None, False
             try:
-                key = saved_key()
-                r = _ask(key)
-                if key and r.status_code in (401, 404):   # the key has expired; the repository may be public by now
-                    r = _ask(None)
-                private = r.status_code == 404
+                r = httpx.get(LATEST, timeout=8, headers={"User-Agent": "trading-lab", "Accept": "application/vnd.github+json"})
                 if r.status_code == 200:
                     latest, ok = read_release(r.json()), True
             except (httpx.HTTPError, ValueError):
                 pass
-            _cache.update(at=time.time(), value={"latest": latest, "checked": ok, "needs_key": private})
+            _cache.update(at=time.time(), value={"latest": latest, "checked": ok})
         v = _cache["value"]
     return {"current": __version__, **v, "can_install": bool(packed() and v["latest"] and v["latest"]["url"])}
 
@@ -116,9 +76,7 @@ def fetch(release: dict) -> Path:
     path, part = to / FILES[sys.platform], to / "download.part"
     sha, size = hashlib.sha256(), 0
     try:
-        key = saved_key() if release.get("api_url") else None
-        # With a key, GitHub only sends the file from its API address. httpx drops the key when GitHub redirects to its file store.
-        with httpx.stream("GET", release["api_url"] if key else release["url"], timeout=60, follow_redirects=True, headers=_headers(key, "application/octet-stream")) as r:
+        with httpx.stream("GET", release["url"], timeout=60, follow_redirects=True, headers={"User-Agent": "trading-lab"}) as r:
             r.raise_for_status()
             with part.open("wb") as f:
                 for block in r.iter_bytes(1 << 20):

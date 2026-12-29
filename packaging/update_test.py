@@ -18,11 +18,9 @@ ROOT, OLD = Path(__file__).parents[1], Path(__file__).parents[2] / "old"
 sys.path.insert(0, str(ROOT))
 
 
-def make(real=False):
+def make():
     shutil.copytree(ROOT, OLD, ignore=shutil.ignore_patterns(".git", "build", "dist", "image", ".venv"))
     (OLD / "trading_lab/__init__.py").write_text('__version__ = "0.0.1"\n')
-    if real:   # looks for updates on the real GitHub (release_check.py)
-        return
     f = OLD / "trading_lab/updates.py"
     f.write_text(f.read_text(encoding="utf-8").replace("https://api.github.com/", "http://localhost:8123/").replace("https://github.com/", "http://localhost:8123/"), encoding="utf-8")
 
@@ -75,4 +73,4 @@ def run(app: Path, new: Path):
 
 
 if __name__ == "__main__":
-    make("real" in sys.argv) if sys.argv[1] == "make" else run(Path(sys.argv[2]), Path(sys.argv[3]))
+    make() if sys.argv[1] == "make" else run(Path(sys.argv[2]), Path(sys.argv[3]))

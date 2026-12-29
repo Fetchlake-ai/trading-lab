@@ -29,18 +29,19 @@ The Lab walks you through the rest: connecting your account, downloading the pri
 
 ## What works today
 
+**Works** means we've used it the way you would. **Needs testers** means it passes our automatic tests, but hasn't been proven yet with real accounts and prices.
+
 | Feature | Status |
 |---|---|
-| Step-by-step EODHD APIs setup | Works |
-| Price history for the whole ASX, in a built-in database | Works |
-| Optional tidying of price mistakes, with notes on every rule | Works |
-| Testing your own rule, or one of 6 suggested tests | Works |
-| Describing a rule in your own words, and an AI report on each result (needs your own OpenAI or Claude API key) | New |
-| 4 example experiments | Works |
-| Practice account: buy and sell with pretend money at real prices | Works |
-| Following a tested idea on new prices | Works |
-| Using Claude Desktop, Codex or ChatGPT desktop with the Lab | Works |
-| Updating from inside the Lab (Windows and Mac) | Works. While this repository is private, it needs an update key |
+| Looking around with made-up prices, and 4 example experiments | Works |
+| Updating from inside the Lab (Windows and Mac) | Works |
+| Connecting EODHD APIs and downloading the price history | Needs testers |
+| Optional tidying of price mistakes, with notes on every rule | Needs testers |
+| Testing your own rule, or one of 6 suggested tests | Needs testers |
+| Describing a rule in your own words, and an AI report on each result (needs your own OpenAI or Claude API key) | Needs testers |
+| Practice account: buy and sell with pretend money at real prices | Needs testers |
+| Following a tested idea on new prices | Needs testers |
+| Using Claude Desktop, Codex or ChatGPT desktop with the Lab | Needs testers |
 | Creating experiments, watchlists, trade history | Not built yet |
 
 ## Help us test
@@ -112,7 +113,7 @@ On Windows, use `py -m venv .venv` and `.venv\Scripts\` instead of `.venv/bin/`.
 - `trading_lab/practice.py`: the practice account · `ai_link.py` and `ai_setup.py`: Claude and Codex · `updates.py`: the update button
 - `packaging/` and `.github/workflows/installers.yml`: the Windows and Mac installers
 
-**To release a new version:** change the number in `trading_lab/__init__.py`, write what's new in `packaging/notes.md`, push, then run **Installers** from the Actions tab with **publish** ticked. While this repository is private, the Lab only sees releases if the person has added an update key: a GitHub fine-grained token with read-only **Contents** access to this repository. After publishing, run **Update check**, which tries the patch over 0.2.0 and the real update button.
+**To release a new version:** change the number in `trading_lab/__init__.py`, write what's new in `packaging/notes.md`, push, then run **Installers** from the Actions tab with **publish** ticked. Then run **Update check**, which updates a real 0.2.0 with its own update button and checks its data is kept.
 
 ## Licence
 

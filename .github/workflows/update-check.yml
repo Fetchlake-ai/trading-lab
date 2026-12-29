@@ -1,4 +1,4 @@
-# Checks the latest published version the way a person gets it: installed over 0.2.0 (Windows), and through the update button.
+# Updates a real 0.2.0 to the latest published version with its own update button, and checks its data is kept.
 # Started by hand after publishing.
 name: Update check
 on: workflow_dispatch
@@ -11,35 +11,29 @@ jobs:
       matrix:
         os: [windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    timeout-minutes: 20
     defaults: {run: {shell: bash}}
-    env: {PYTHONUTF8: "1", LAB_NO_BROWSER: "1", OLD_VERSION: "0.2.0", GH_TOKEN: "${{ github.token }}"}
+    env: {PYTHONUTF8: "1", LAB_NO_BROWSER: "1", OLD_VERSION: "0.2.0", PYTHONPATH: "."}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - run: pip install -q -r requirements-dev.txt pyinstaller
-      - name: Pack a pretend old version that uses the real GitHub
-        run: python packaging/update_test.py make real && cd ../old && pyinstaller --noconfirm --log-level WARN packaging/lab.spec
-      - name: Install 0.2.0, add data, then install the latest version over it
+      - run: pip install -q -r requirements-dev.txt
+      - name: Install 0.2.0 from its public download link (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $dir = "$env:LOCALAPPDATA\Programs\Fetchlake Trading Lab"; $app = "$dir\Fetchlake Trading Lab.exe"
-          gh release download "v$env:OLD_VERSION" --pattern "*.exe" --dir v-old; if ($LASTEXITCODE) { exit 1 }
-          gh release download --pattern "*.exe" --dir v-new; if ($LASTEXITCODE) { exit 1 }
-          Start-Process v-old\Fetchlake-Trading-Lab-Setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait
-          python packaging\release_check.py add $app; if ($LASTEXITCODE) { exit 1 }
-          Start-Process v-new\Fetchlake-Trading-Lab-Setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait
-          python packaging\release_check.py kept $app; if ($LASTEXITCODE) { exit 1 }
-          Copy-Item -Recurse -Force "..\old\dist\Fetchlake Trading Lab\*" $dir
-          "APP=$app" >> $env:GITHUB_ENV
-      - name: Put the pretend old version in Applications
+          Invoke-WebRequest "https://github.com/$env:GITHUB_REPOSITORY/releases/download/v$env:OLD_VERSION/Fetchlake-Trading-Lab-Setup.exe" -OutFile old.exe
+          Start-Process .\old.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait
+          "APP=$env:LOCALAPPDATA\Programs\Fetchlake Trading Lab\Fetchlake Trading Lab.exe" >> $env:GITHUB_ENV
+      - name: Install 0.2.0 from its public download link (Mac)
         if: runner.os == 'macOS'
         run: |
-          cp -R "../old/dist/Fetchlake Trading Lab.app" /Applications/
+          curl -fsSL -o old.dmg "https://github.com/$GITHUB_REPOSITORY/releases/download/v$OLD_VERSION/Fetchlake-Trading-Lab.dmg"
+          hdiutil attach -quiet -nobrowse -mountpoint /tmp/old old.dmg
+          cp -R "/tmp/old/Fetchlake Trading Lab.app" /Applications/
+          hdiutil detach -quiet /tmp/old
           echo "APP=/Applications/Fetchlake Trading Lab.app/Contents/MacOS/Fetchlake Trading Lab" >> $GITHUB_ENV
-      - name: Press the real update button
-        env: {UPDATE_KEY: "${{ github.token }}"}
-        run: python packaging/release_check.py button "$APP"
+      - name: Add data, press the update button, and check the data is kept
+        run: python packaging/release_check.py "$APP"
