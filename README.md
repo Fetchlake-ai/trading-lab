@@ -4,6 +4,22 @@
 
 > **This is a research tool, not financial advice.** Everything is simulated. Nothing in the Lab is a recommendation to buy or sell any share, strategy or financial product. Past performance is not a reliable indicator of future performance.
 
+> **This is a beta.** It's free, and we're looking for people to try it and help build it. See [Help us test](#help-us-test) and [how to contribute](CONTRIBUTING.md).
+
+## Install
+
+| Your computer | Download |
+|---|---|
+| Windows 10 or 11 | [Fetchlake-Trading-Lab-Setup.exe](https://github.com/Fetchlake-ai/trading-lab/releases/latest/download/Fetchlake-Trading-Lab-Setup.exe) |
+| Mac with an Apple chip (M1 or later) | [Fetchlake-Trading-Lab.dmg](https://github.com/Fetchlake-ai/trading-lab/releases/latest/download/Fetchlake-Trading-Lab.dmg) |
+
+**You'll see a security warning.** The beta isn't signed yet, which means Windows and Mac can't confirm who made it. Only continue if you downloaded it from this page. If you'd rather not, you can read the code and [run it yourself](#for-developers).
+
+- **Windows:** open the file. If you see "Windows protected your PC", choose **More info**, then **Run anyway**.
+- **Mac:** open the file and drag the Trading Lab into **Applications**. Try to open it, and close the warning. Then go to **System Settings > Privacy & Security**, scroll down and choose **Open Anyway**.
+
+The Lab opens in your web browser. You can look around with made-up prices before connecting anything.
+
 ## What you need
 
 - Your own EODHD APIs account, which is where the prices come from. Testing ideas needs their **EOD Historical Data: All World** plan. Ad · Affiliate link: Fetchlake may earn a commission if you buy a subscription through this link. You sign up and pay EODHD APIs directly. [Sign up with EODHD APIs](https://eodhd.com?via=fetchlake)
@@ -25,6 +41,12 @@ The Lab walks you through the rest: connecting your account, downloading the pri
 | Using Claude Desktop, Codex or ChatGPT desktop with the Lab | Works |
 | Updating from inside the Lab (Windows and Mac) | Works |
 | Creating experiments, watchlists, trade history | Not built yet |
+
+## Help us test
+
+Try to install the Lab, connect your data, run a suggested test and place a practice order. Then [tell us what happened](https://github.com/Fetchlake-ai/trading-lab/issues/new/choose). The most useful things to hear are where you got stuck, what confused you, and any result that looks wrong.
+
+**Everything you post there is public.** Don't include your EODHD APIs key, or any prices, charts, results or screenshots that show EODHD APIs' data.
 
 ## How a test works
 

@@ -8,6 +8,7 @@
     eodhdPricingUrl: 'https://eodhd.com/pricing',   // for information only, not an affiliate link
     affiliate: true,
     supportUrl: 'https://www.fetchlake.com/',
+    reportUrl: 'https://github.com/Fetchlake-ai/trading-lab/issues/new/choose',
   };
 
   async function call(method, path, headers, body) {

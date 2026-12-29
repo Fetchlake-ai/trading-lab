@@ -1,0 +1,24 @@
+name: Something went wrong
+description: Tell us about a problem, or a place where you got stuck
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "**This is public.** Don't include your EODHD APIs key, or prices, results or screenshots that show EODHD APIs' data."
+  - type: textarea
+    id: what
+    attributes: {label: What happened?, description: What were you trying to do, and what did you see?}
+    validations: {required: true}
+  - type: dropdown
+    id: computer
+    attributes: {label: Your computer, options: [Windows, Mac, Linux]}
+    validations: {required: true}
+  - type: input
+    id: version
+    attributes: {label: Lab version, description: "It's on the Updates and help page."}
+  - type: checkboxes
+    id: check
+    attributes:
+      label: Before you post
+      options:
+        - {label: "I haven't included my key or any EODHD APIs data.", required: true}
