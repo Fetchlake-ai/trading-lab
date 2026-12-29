@@ -9,7 +9,7 @@
     claude: { get: 'https://claude.com/download', restart: 'Quit Claude Desktop completely, then open it again. On Windows, right-click its icon near the clock and choose Quit. On a Mac, press Command and Q.' },
     codex: { get: 'https://openai.com/codex/', restart: 'Close Codex or the ChatGPT desktop app completely, then open it again. This doesn’t work in ChatGPT on the web or a phone.' },
   };
-  const ASK = ['Look at my Trading Lab. What have I tested so far?', 'I think big shares bounce back after a bad week. Help me turn that into a test.', 'Explain my last test result in plain words. What could be fooling me?'];
+  const ASK = ['Look at my Trading Lab. What have I tested so far?', 'I think big shares bounce back after a bad week. Help me turn that into an experiment.', 'Explain my last test result in plain words. What could be fooling me?'];
 
   async function ai() {
     const apps = await Api.call('GET', '/ai-setup');
@@ -21,7 +21,7 @@
           : a.found ? '<p class="small">Found on this computer. This adds the Lab to its settings, and keeps a copy of the old settings.</p>' : '<p class="small">Not found on this computer. Install it, sign in once, then come back.</p>') +
         '<div data-msg="' + a.key + '"></div><div class="row">' + (a.connected ? '<button class="btn-ghost" type="button" data-ai="' + a.key + '" data-on="">Disconnect</button>' : a.found ? '<button class="btn" type="button" data-ai="' + a.key + '" data-on="1"' + (a.problem ? ' disabled' : '') + '>Connect</button>' : '<a class="btn-ghost" href="' + HOW[a.key].get + '" target="_blank" rel="noopener">Get it</a><button class="btn-ghost" type="button" data-again="1">Check again</button>') + '</div></section>').join('') + '</div>' +
       '<div class="grid"><section class="card"><h2 class="panel-title">Things to ask</h2><ul class="plain small">' + ASK.map((t) => '<li>“' + t + '”</li>').join('') + '</ul></section>' +
-      '<section class="card"><h2 class="panel-title">What these apps can see and do</h2><ul class="plain small"><li><b>It can</b> read your test results and practice account, and run tests on 2005 to 2022.</li><li><b>It can’t</b> see your EODHD APIs key, place practice orders or run the final check.</li><li>What it reads is sent to Anthropic (Claude) or OpenAI (Codex) through your own account with them. Their plans and limits apply.</li><li>Keep its answers to yourself. To share results that contain EODHD APIs’ data, you need a commercial licence from them.</li></ul></section></div>';
+      '<section class="card"><h2 class="panel-title">What these apps can see and do</h2><ul class="plain small"><li><b>It can</b> read your experiments, test results and practice account, create an experiment, and run tests on 2005 to 2022.</li><li><b>It can’t</b> see your EODHD APIs key, place practice orders or run the final check.</li><li>What it reads is sent to Anthropic (Claude) or OpenAI (Codex) through your own account with them. Their plans and limits apply.</li><li>Keep its answers to yourself. To share results that contain EODHD APIs’ data, you need a commercial licence from them.</li></ul></section></div>';
   }
 
   async function help() {

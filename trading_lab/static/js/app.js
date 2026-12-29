@@ -1,7 +1,7 @@
 // Start-up: set up this browser's data, then show the page for the address.
 (function (root) {
   'use strict';
-  const { Api, Store, Views, F, Prices, Demo, History, Tests, Practice, Help, Terms } = root.Lab;
+  const { Api, Store, Views, F, Prices, Demo, History, Tests, Practice, Help, Terms, Experiments } = root.Lab;
   const $ = (s) => document.querySelector(s);
   const ctx = { owner: 'local', today: F.sydneyToday(), source: 'demo', prices: {}, priceNote: null };
 
@@ -63,7 +63,9 @@
       else if (h === 'connect') html = await Views.connect(ctx);
       else if (Views.LOCKED.has(h) && ctx.source === 'demo') html = Views.locked();
       else if (h === 'practice') html = await Practice.page();
-      else if (h === 'new') html = await Tests.form(true);
+      else if (h === 'new') html = await Experiments.form();
+      else if (/^my-\d+-edit$/.test(h)) { html = await Experiments.form(h.split('-')[1]); key = 'experiments'; }
+      else if (/^my-\d+$/.test(h)) { html = await Experiments.page(h.slice(3)); key = 'experiments'; }
       else { html = await Views.experiments(ctx); key = 'experiments'; }
     } catch (e) {
       console.error(e);
@@ -72,7 +74,7 @@
     if (mine !== routing) return; // a newer click won
     $('#view').innerHTML = html;
     setActive(key);
-    if ($('#rule-form')) Tests.showParts($('#rule-form'));
+    for (const f of document.querySelectorAll('#rule-form, #exp-form')) Tests.showParts(f);
     if (h === 'practice') Practice.after();
   }
   root.Lab.route = route; // so a page can redraw itself

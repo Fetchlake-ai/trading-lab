@@ -37,7 +37,8 @@ The Lab walks you through the rest: connecting your account, downloading the pri
 | Updating from inside the Lab (Windows and Mac) | Works |
 | Connecting EODHD APIs and downloading the price history | Needs testers |
 | Optional tidying of price mistakes, with notes on every rule | Needs testers |
-| Creating experiments: test your own rule, or one of 6 suggested tests | Needs testers |
+| Creating experiments: your question, hypothesis, rule and benchmark, with a history of every version | Needs testers |
+| Quick tests of your own rule, or one of 6 suggested tests | Needs testers |
 | Describing a rule in your own words, and an AI report on each result (needs your own OpenAI or Claude API key) | Needs testers |
 | Practice account: buy and sell with pretend money at real prices | Needs testers |
 | Following a tested idea on new prices | Needs testers |
@@ -79,11 +80,11 @@ You pay OpenAI or Anthropic for each use. They receive the ideas you type, and t
 
 ## Claude and Codex
 
-The **AI setup** page also adds the Lab to the settings of Claude Desktop, or of Codex and the ChatGPT desktop app. The AI can read your results and practice account, and run tests on 2005 to 2022. It can't see your EODHD APIs key, place practice orders or run the final check. What it reads goes to Anthropic or OpenAI through your own account.
+The **AI setup** page also adds the Lab to the settings of Claude Desktop, or of Codex and the ChatGPT desktop app. The AI can read your experiments, results and practice account, create an experiment, and run tests on 2005 to 2022. It can't see your EODHD APIs key, place practice orders or run the final check. What it reads goes to Anthropic or OpenAI through your own account.
 
 ## Your data
 
-- Your EODHD APIs key, AI key, experiments and notes are saved in your browser. The price history and test results are in a database file on your computer. Fetchlake can't see any of it.
+- Your EODHD APIs key, AI key and notes on the examples are saved in your browser. The price history, your experiments and test results are in a database file on your computer. Fetchlake can't see any of it.
 - EODHD APIs' personal plans are for your own use, so never share your key. To share prices, charts or results, you need a commercial licence from EODHD APIs.
 - The Lab contacts EODHD APIs, Google Fonts, jsDelivr (for the Dexie library), GitHub (to check for updates) and, if you add an AI key, OpenAI or Anthropic.
 - There is no login, so the Lab only answers to your own computer. Don't put it on the internet.
@@ -109,6 +110,7 @@ On Windows, use `py -m venv .venv` and `.venv\Scripts\` instead of `.venv/bin/`.
 - `trading_lab/setup_job.py`: download and updates · `clean.py`: tidying · `database.py`: the DuckDB file
 - `trading_lab/backtest.py`: the test engine · `suggested_tests.json`: the suggested tests
 - `trading_lab/static/`: the pages, in plain JavaScript with no build step
+- `trading_lab/experiments.py`: experiments and their versions
 - `trading_lab/ai_report.py`: rules from your own words, and reports
 - `trading_lab/practice.py`: the practice account · `ai_link.py` and `ai_setup.py`: Claude and Codex · `updates.py`: the update button
 - `packaging/` and `.github/workflows/installers.yml`: the Windows and Mac installers

@@ -1,3 +1,5 @@
-- New experiment now works: write a rule, test it on past prices, and get a report on the result
-- My experiments shows everything you've tested, above the examples
-- Watchlists and Trade history are gone from the menu until they're built
+- Experiments: write your question, what you expect and your approach, then pick the shares, money, how often it trades and a benchmark
+- Every edit is kept in a version history, and each result shows which version it came from
+- Compare with the ASX 200 index fund, a share you choose, or the same rule buying random shares
+- Claude Desktop, Codex and ChatGPT desktop can read your experiments and help you create one
+- The terms of use now say what AI companies receive from an experiment, so the Lab will ask you to agree again

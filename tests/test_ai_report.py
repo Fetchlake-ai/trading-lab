@@ -16,7 +16,7 @@ HEADS = {p: {"X-AI-Provider": p, "X-AI-Key": KEY} for p in ai.MODELS}
 RULE = {"universe": "liquid", "codes": "", "signal": "dip", "look": "month", "volx": 3, "dip_pct": 10, "recover_on": False, "freq": "month", "hold_n": 3,
         "hold_unit": "months", "stop_on": False, "stop_pct": 15, "top_n": 10, "cash": 10000}
 DRAFT = {"can_test": True, "reason": "", "name": "Dips", "rule": RULE, "assumed": ["Checks monthly."], "left_out": []}
-REPORT = {"summary": "It returned 4.2% a year.", "against_index_fund": "The fund returned 6.51%.", "how_it_got_there": "Brokerage was $1,235.",
+REPORT = {"summary": "It returned 4.2% a year.", "hypothesis_check": "", "against_index_fund": "The fund returned 6.51%.", "how_it_got_there": "Brokerage was $1,235.",
           "could_be_luck": "It finished 40 trades.", "be_careful": ["Tax isn’t counted."], "try_next": ["Run the final check."]}
 RESULT = {"start": "2005-01-04", "end": "2006-12-29", "years": 1.98, "cash": 10000, "final": 10858.0, "total_pct": 8.58, "cagr_pct": 4.21, "worst_fall_pct": -22.0,
           "bench_final": 11344.0, "bench_total_pct": 13.44, "bench_cagr_pct": 6.51, "bench_worst_fall_pct": -9.0, "buys": 41, "sells": 40, "trades": 81,

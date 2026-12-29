@@ -23,7 +23,7 @@ async def ai_link(exe: Path):
     async with stdio_client(StdioServerParameters(command=str(exe))) as (read, write):
         async with ClientSession(read, write) as s:
             await s.initialize()
-            assert len((await s.list_tools()).tools) == 4
+            assert len((await s.list_tools()).tools) == 6
             return (await s.call_tool("lab_overview", {})).content[0].text
 
 

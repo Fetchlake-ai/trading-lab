@@ -398,3 +398,8 @@ td.wrap { white-space: normal; min-width: 140px; }
 .report h3 { font-size: 14px; margin: 16px 0 4px; }
 .report p, .report li { font-size: 14px; line-height: 1.6; max-width: 70ch; }
 .report .warnbox, .report ul + p { margin: 12px 0; }
+.pre { white-space: pre-line; }
+.qa textarea { padding: 10px 12px; min-height: 72px; }
+.versions details { margin-top: 6px; }
+.versions summary { cursor: pointer; color: var(--accent); }
+.versions .detail-grid { margin-top: 10px; }

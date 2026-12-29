@@ -53,6 +53,7 @@ class Draft(BaseModel):
 
 class Report(BaseModel):
     summary: str
+    hypothesis_check: str
     against_index_fund: str
     how_it_got_there: str
     could_be_luck: str
@@ -89,7 +90,8 @@ REPORT_SYSTEM = """You write a short report on one backtest from the Fetchlake T
 
 Sections:
 - summary: 2 or 3 sentences. What the rule did, what the money became, and whether it beat the index fund.
-- against_index_fund: compare return per year, worst fall, and how the years differed. If there are no index fund figures, say so.
+- hypothesis_check: if there is an `experiment`, answer its question as far as the figures allow, and say whether the result fits its hypothesis, doesn't, or can't tell. One test can't prove a hypothesis. If there is no `experiment`, use "".
+- against_index_fund: compare return per year, worst fall, and how the years differed. If there are no index fund figures, say so. If there is a `chosen_benchmark`, compare with that as well.
 - how_it_got_there: what drove the result, such as a few big trades, certain years, brokerage, or why shares were sold.
 - could_be_luck: how much the number of finished trades, the number of ideas tried and the spread across years let anyone conclude.
 - be_careful: 2 to 5 short points on what could make the result misleading. Cover every item in `warnings`.
@@ -197,7 +199,7 @@ def by_year(curve: dict) -> list[dict]:
     return out
 
 
-def build_facts(name: str, period: str, rule: dict, r: dict, warnings: list[str], ideas_tried: int, practice: dict | None) -> dict:
+def build_facts(name: str, period: str, rule: dict, r: dict, warnings: list[str], ideas_tried: int, practice: dict | None, experiment: dict | None = None) -> dict:
     """Everything the report may use. `practice` is the same rule's 2005 to 2022 result, when this is the final check."""
     trades = sorted(r["trade_list"], key=lambda t: t["pct"])
     short = lambda ts: [{"code": t["code"], "bought": t["bought"], "sold": t["sold"], "pct": t["pct"]} for t in ts]
@@ -214,6 +216,11 @@ def build_facts(name: str, period: str, rule: dict, r: dict, warnings: list[str]
                         "points_a_year_ahead_of_index_fund": round(r["cagr_pct"] - r["bench_cagr_pct"], 2),
                         "years_ahead_of_index_fund": sum(y["test_pct"] > y["index_fund_pct"] for y in facts["by_year"]),
                         "years_compared": len(facts["by_year"])}
+    if r.get("versus"):
+        facts["chosen_benchmark"] = {k: r["versus"][k] for k in ("label", "final", "total_pct", "cagr_pct", "worst_fall_pct")}
+        facts["gap_to_chosen_benchmark"] = {"dollars_ahead": round(r["final"] - r["versus"]["final"], 2), "points_a_year_ahead": round(r["cagr_pct"] - r["versus"]["cagr_pct"], 2)}
+    if experiment:
+        facts["experiment"] = {k: experiment[k] for k in ("question", "hypothesis", "approach")}
     if practice:
         facts["same_rule_on_practice_years"] = {k: practice[k] for k in ("cagr_pct", "worst_fall_pct", "bench_cagr_pct", "sells", "win_rate_pct")}
     return facts

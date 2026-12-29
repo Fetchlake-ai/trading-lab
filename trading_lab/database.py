@@ -26,6 +26,10 @@ CREATE TABLE IF NOT EXISTS tests (id INTEGER PRIMARY KEY, created TIMESTAMP DEFA
                                   rule_key TEXT, period TEXT, result TEXT);
 -- The AI's report on a test, one per test (ai_report.py)
 CREATE TABLE IF NOT EXISTS test_reports (test_id INTEGER PRIMARY KEY, created TIMESTAMP DEFAULT now(), report TEXT);
+-- Experiments (experiments.py). Every save is a new version; the newest one is the experiment.
+CREATE SEQUENCE IF NOT EXISTS experiment_ids;
+CREATE TABLE IF NOT EXISTS experiment_versions (experiment_id INTEGER, version_no INTEGER, created TIMESTAMP DEFAULT now(), settings TEXT, note TEXT);
+CREATE TABLE IF NOT EXISTS experiment_runs (test_id INTEGER, experiment_id INTEGER, version_no INTEGER);
 -- The practice account (practice.py)
 CREATE TABLE IF NOT EXISTS practice_account (start_cash DOUBLE, cash DOUBLE, opened DATE, settled_to DATE);
 CREATE SEQUENCE IF NOT EXISTS order_ids;

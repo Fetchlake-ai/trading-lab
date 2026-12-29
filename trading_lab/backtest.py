@@ -371,6 +371,43 @@ def summarise(p, rule, start, end, equity, cash, n_buys, n_sells, brokerage, exi
     }
 
 
+def normalise_benchmark(raw: dict, rule: dict) -> dict:
+    kind = raw.get("kind") or "index"
+    if kind not in ("index", "share", "random"):
+        raise RuleError("Choose what to compare it with.")
+    if kind == "random" and rule["signal"] == "random":
+        raise RuleError("Your rule already picks at random, so compare it with something else.")
+    if kind != "share":
+        return {"kind": kind}
+    code = str(raw.get("code") or "").strip().upper()
+    if not code.isalnum() or len(code) > 6:
+        raise RuleError("Type one ASX code to compare with, like BHP.")
+    return {"kind": kind, "code": code}
+
+
+def compare(p: Panel, rule: dict, start: int, end: int, benchmark: dict, dates: list[str]) -> dict | None:
+    """The chosen benchmark over the same days, or None for the index fund, which every result already has."""
+    if benchmark["kind"] == "index":
+        return None
+    if benchmark["kind"] == "random":
+        same = {k: v for k, v in rule.items() if k not in ("look", "volx", "dip_pct", "recover_on")}
+        r = backtest(p, {**same, "signal": "random"}, start, end)
+        return {**benchmark, "label": "Same rule, random shares", **{k: r[k] for k in ("final", "total_pct", "cagr_pct", "worst_fall_pct")}, "curve": r["curve"]["strategy"]}
+    code = benchmark["code"]
+    if code not in p.codes:
+        raise RuleError(f"{code} isn’t in your price history, so it can’t be the benchmark. The Lab has shares, but not other index funds.")
+    i = p.codes.index(code)
+    v = p.aclose[start:end + 1, i].astype(np.float64)
+    if p.first_idx[i] > start or not np.isfinite(v[0]):
+        raise RuleError(f"{code} has no prices at the start of this period, so it can’t be the benchmark.")
+    v = rule["cash"] * v / v[0]
+    years = max((p.day(end) - p.day(start)).days / 365.25, 1 / 365.25)
+    at = [p.idx_on_or_after(date.fromisoformat(d)) - start for d in dates]
+    return {**benchmark, "label": f"Holding {code}", "final": round(float(v[-1]), 2), "total_pct": round((float(v[-1]) / rule["cash"] - 1) * 100, 2),
+            "cagr_pct": round(((float(v[-1]) / rule["cash"]) ** (1 / years) - 1) * 100, 2), "worst_fall_pct": round(max_drawdown(v) * 100, 2),
+            "curve": [round(float(v[k]), 2) for k in at]}
+
+
 def window(p: Panel, period: str) -> tuple[int, int]:
     """First and last day (as positions in the arrays) of the practice or the final-check period."""
     a, b = PERIODS[period]

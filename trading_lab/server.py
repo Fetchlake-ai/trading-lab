@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import __version__, ai_report, ai_setup, backtest, clean, database, panel, practice, prices, setup_job, updates
+from . import __version__, ai_report, ai_setup, backtest, clean, database, experiments, panel, practice, prices, setup_job, updates
 
 HERE = Path(__file__).parent
 SUGGESTED = json.loads((HERE / "suggested_tests.json").read_text(encoding="utf-8"))
@@ -169,11 +169,12 @@ def data_delete():
 # ---------- tests ----------
 
 def _saved(con) -> list[dict]:
-    rows = con.execute("SELECT id, created, name, rule, period, result FROM tests ORDER BY id DESC").fetchall()
+    rows = con.execute("""SELECT t.id, t.created, t.name, t.rule, t.period, t.result, r.experiment_id FROM tests t
+                          LEFT JOIN experiment_runs r ON r.test_id = t.id ORDER BY t.id DESC""").fetchall()
     out = []
-    for i, created, name, rule, period, result in rows:
+    for i, created, name, rule, period, result, experiment_id in rows:
         r = json.loads(result)
-        out.append({"id": i, "created": created.isoformat(), "name": name, "rule": json.loads(rule), "period": period,
+        out.append({"id": i, "created": created.isoformat(), "name": name, "rule": json.loads(rule), "period": period, "experiment_id": experiment_id,
                     **{k: r[k] for k in ("total_pct", "bench_total_pct", "worst_fall_pct", "mode")}})
     return out
 
@@ -194,11 +195,16 @@ def test_one(test_id: int):
     checked = con.execute("SELECT max(id) FROM tests WHERE rule_key = ? AND period = 'check'", [row[2]]).fetchone()[0]
     report = con.execute("SELECT report, created FROM test_reports WHERE test_id = ?", [test_id]).fetchone()
     return {"id": test_id, "name": row[0], "rule": json.loads(row[1]), "period": row[3], "result": json.loads(row[4]), "check_id": checked,
+            "experiment": experiments.of_test(con, test_id),
             "report": {**json.loads(report[0]), "written": report[1].date().isoformat()} if report else None}
 
 
 @app.post("/api/tests/run")
 def test_run(rule: dict = Body(), name: str = Body(""), period: str = Body("practice")):
+    return {"id": _run_test(rule, name, period)}
+
+
+def _run_test(rule: dict, name: str, period: str, benchmark: dict | None = None) -> int:
     if period not in backtest.PERIODS:
         raise HTTPException(400, "Unknown period.")
     con = database.connect()
@@ -213,6 +219,7 @@ def test_run(rule: dict = Body(), name: str = Body(""), period: str = Body("prac
             p = panel.get(con)
             start, end = backtest.window(p, period)
             result = backtest.backtest(p, r, start, end)
+            result["versus"] = backtest.compare(p, r, start, end, benchmark, result["curve"]["dates"]) if benchmark else None
             result["few_failures_before"] = backtest.few_failures_before(p) if period == "practice" else None
     except backtest.RuleError as e:
         raise HTTPException(400, str(e))
@@ -220,16 +227,69 @@ def test_run(rule: dict = Body(), name: str = Body(""), period: str = Body("prac
         raise HTTPException(409, str(e))
     result["mode"] = database.get_setting(con, "mode", "clean")
     name = (name or "").strip()[:80] or "My test"
-    new = con.execute("INSERT INTO tests (id, name, rule, rule_key, period, result) VALUES (nextval('test_ids'), ?, ?, ?, ?, ?) RETURNING id",
+    return con.execute("INSERT INTO tests (id, name, rule, rule_key, period, result) VALUES (nextval('test_ids'), ?, ?, ?, ?, ?) RETURNING id",
                       [name, json.dumps(r), key, period, json.dumps(result)]).fetchone()[0]
-    return {"id": new}
 
 
 @app.post("/api/tests/{test_id}/delete")
 def test_delete(test_id: int):
     con = database.connect()
     con.execute("DELETE FROM test_reports WHERE test_id = ?", [test_id])
+    con.execute("DELETE FROM experiment_runs WHERE test_id = ?", [test_id])
     con.execute("DELETE FROM tests WHERE id = ?", [test_id])
+    return {"ok": True}
+
+
+# ---------- experiments ----------
+
+def _save_experiment(settings: dict, experiment_id: int | None = None) -> dict:
+    try:
+        return experiments.save(database.connect(), settings, experiment_id)
+    except backtest.RuleError as e:
+        raise HTTPException(400, str(e))
+    except LookupError as e:
+        raise HTTPException(404, str(e))
+
+
+@app.get("/api/experiments")
+def experiments_list():
+    return experiments.every(database.connect())
+
+
+@app.post("/api/experiments")
+def experiment_new(settings: dict = Body()):
+    return _save_experiment(settings)
+
+
+@app.get("/api/experiments/{experiment_id}")
+def experiment_one(experiment_id: int):
+    found = experiments.one(database.connect(), experiment_id)
+    if not found:
+        raise HTTPException(404, "That experiment doesn’t exist.")
+    return found
+
+
+@app.post("/api/experiments/{experiment_id}")
+def experiment_change(experiment_id: int, settings: dict = Body()):
+    return _save_experiment(settings, experiment_id)
+
+
+@app.post("/api/experiments/{experiment_id}/run")
+def experiment_run(experiment_id: int, period: str = Body("practice"), version_no: int | None = Body(None)):
+    con = database.connect()
+    found = experiments.latest(con, experiment_id, version_no)
+    if not found:
+        raise HTTPException(404, "That experiment doesn’t exist.")
+    version_no, s = found
+    rule = {**s["rule"], "codes": ",".join(s["rule"].get("codes", []))}
+    test_id = _run_test(rule, s["title"], period, s["benchmark"])
+    con.execute("INSERT INTO experiment_runs VALUES (?, ?, ?)", [test_id, experiment_id, version_no])
+    return {"id": test_id}
+
+
+@app.post("/api/experiments/{experiment_id}/delete")
+def experiment_delete(experiment_id: int):
+    experiments.delete(database.connect(), experiment_id)
     return {"ok": True}
 
 
@@ -272,7 +332,7 @@ def test_report(test_id: int, x_ai_provider: str | None = Header(None), x_ai_key
     earlier = con.execute("""SELECT result FROM tests WHERE period = 'practice' AND rule_key = (SELECT rule_key FROM tests WHERE id = ?)
                              ORDER BY id DESC LIMIT 1""", [test_id]).fetchone() if t["period"] == "check" else None
     tried = con.execute("SELECT count(DISTINCT rule_key) FROM tests").fetchone()[0]
-    facts = ai_report.build_facts(t["name"], t["period"], t["rule"], t["result"], _cautions(t["result"]), tried, json.loads(earlier[0]) if earlier else None)
+    facts = ai_report.build_facts(t["name"], t["period"], t["rule"], t["result"], _cautions(t["result"]), tried, json.loads(earlier[0]) if earlier else None, t["experiment"])
     try:
         report = ai_report.write_report(*who, facts)
     except ai_report.AiError as e:
@@ -391,6 +451,8 @@ def _cautions(r: dict) -> list[str]:
         care.append(f"Few companies that left the ASX before {r['few_failures_before']} are in the data, so earlier years look better than they were.")
     if r["exits"].get("stopped_trading"):
         care.append(f"{r['exits']['stopped_trading']} shares stopped trading and were sold at their last price. In real life the money back may have been less, or nothing.")
+    if (r.get("versus") or {}).get("kind") == "random":
+        care.append("The random benchmark is one random run, which can be lucky or unlucky.")
     if r.get("mode") == "raw":
         care.append("Prices were not tidied, so data mistakes may have affected this.")
     return care
@@ -398,8 +460,10 @@ def _cautions(r: dict) -> list[str]:
 
 def _ai_result(test_id: int) -> dict:
     t = test_one(test_id)
-    r = {k: v for k, v in t["result"].items() if k not in ("curve", "trade_list", "holding")}
-    return {"id": test_id, "name": t["name"], "period": t["period"], "rule": t["rule"], "result": r, "warnings": _cautions(r),
+    r = {k: v for k, v in t["result"].items() if k not in ("curve", "trade_list", "holding", "versus")}
+    if t["result"].get("versus"):
+        r["chosen_benchmark"] = {k: v for k, v in t["result"]["versus"].items() if k != "curve"}
+    return {"id": test_id, "name": t["name"], "period": t["period"], "rule": t["rule"], "experiment": t["experiment"], "result": r, "warnings": _cautions(t["result"]),
             "see_it_in_the_lab": f"#test-{test_id}"}
 
 
@@ -408,6 +472,7 @@ def ai_overview():
     _ai_allowed()
     d, t = data_status(), tests_list()
     return {"price_history_ready": d["ready"] and not d["busy"], "prices_up_to": d["as_of"], "ideas_tried": t["tried"],
+            "experiments": experiments_list()[:50],
             "saved_tests": t["saved"][:50], "suggested_tests": t["suggested"]}
 
 
@@ -421,6 +486,24 @@ def ai_test(test_id: int):
 def ai_run(rule: dict = Body(), name: str = Body("")):
     _ai_allowed()
     return _ai_result(test_run(rule, name, "practice")["id"])
+
+
+@app.get("/api/ai/experiments/{experiment_id}")
+def ai_experiment(experiment_id: int):
+    _ai_allowed()
+    return experiment_one(experiment_id)
+
+
+@app.post("/api/ai/experiments")
+def ai_experiment_new(settings: dict = Body()):
+    """Saved first, so nothing the person agreed to is lost if the run can't start."""
+    _ai_allowed()
+    saved = _save_experiment(settings)
+    out = {"experiment_id": saved["id"], "see_it_in_the_lab": f"#my-{saved['id']}"}
+    try:
+        return {**out, "test": _ai_result(experiment_run(saved["id"], "practice", 1)["id"])}
+    except HTTPException as e:
+        return {**out, "not_run": e.detail}
 
 
 @app.get("/api/ai/practice")
